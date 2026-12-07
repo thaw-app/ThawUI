@@ -28,6 +28,12 @@ public enum ThawMotion {
     /// What a fade becomes under Reduce Motion: short, with nothing moving.
     public static let reducedFade: Animation = .easeOut(duration: 0.12)
 
+    /// Starts fast and lands soft, for AppKit and Core Animation motion: a panel's entrance, a fade that has
+    /// to show within its first frames, or a slide that retargets mid-drag and would restart slow on an ease-in-out.
+    public static var softLanding: CAMediaTimingFunction {
+        CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1)
+    }
+
     /// What a change does under Reduce Motion.
     public enum Reduced: Sendable {
         /// No animation; right for anything that moves or scales.
