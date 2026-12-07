@@ -31,81 +31,21 @@ public extension View {
     }
 }
 
-/// One permission as a card: what it is, what it is for, and the control that changes it, held to the bottom
-/// so a row of cards lines its controls up. The app brings the three, since each has its own permission model.
-public struct OnboardingPermissionCard<Label: View, Details: View, Control: View>: View {
-    private let surface: OnboardingCardSurface
-    private let spacing: CGFloat
-    private let isGranted: Bool
-    private let label: Label
-    private let details: Details
-    private let control: Control
-
-    /// isGranted animates the card when the grant changes.
-    public init(
-        surface: OnboardingCardSurface,
-        spacing: CGFloat = ThawSpacing.inset,
-        isGranted: Bool,
-        @ViewBuilder label: () -> Label,
-        @ViewBuilder details: () -> Details,
-        @ViewBuilder control: () -> Control
-    ) {
-        self.surface = surface
-        self.spacing = spacing
-        self.isGranted = isGranted
-        self.label = label()
-        self.details = details()
-        self.control = control()
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: spacing) {
-            label
-
-            details
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Spacer(minLength: 0)
-
-            control
-        }
-        .padding(ThawSpacing.inset)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onboardingCard(surface)
-        .thawAnimation(ThawMotion.settle, value: isGranted)
-    }
-}
-
 #if DEBUG
     private struct OnboardingCardPreview: View {
         let surface: OnboardingCardSurface
-        @State private var isGranted = false
 
         var body: some View {
             HStack(spacing: ThawSpacing.inset) {
-                OnboardingPermissionCard(surface: surface, isGranted: isGranted) {
-                    Label("Accessibility", systemImage: "accessibility")
-                        .font(ThawType.heading)
-                } details: {
-                    Text("Lets the app read the menu bar's items. Sample text for the preview.")
-                        .font(ThawType.detail)
-                        .foregroundStyle(.secondary)
-                } control: {
-                    Button(isGranted ? "Granted" : "Grant access") {
-                        isGranted.toggle()
-                    }
-                }
-                OnboardingPermissionCard(surface: surface, isGranted: true) {
-                    Label("Screen recording", systemImage: "record.circle")
-                        .font(ThawType.heading)
-                } details: {
-                    Text("Short.")
-                        .font(ThawType.detail)
-                        .foregroundStyle(.secondary)
-                } control: {
-                    Label("Granted", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                }
+                Label("Accessibility", systemImage: "accessibility")
+                    .font(ThawType.heading)
+                    .padding(ThawSpacing.inset)
+                    .onboardingCard(surface)
+                Text("A card of sample text for the preview.")
+                    .font(ThawType.detail)
+                    .foregroundStyle(.secondary)
+                    .padding(ThawSpacing.inset)
+                    .onboardingCard(surface)
             }
             .padding()
             .frame(width: 520, height: 200)
@@ -113,11 +53,11 @@ public struct OnboardingPermissionCard<Label: View, Details: View, Control: View
         }
     }
 
-    #Preview("Permission cards, flat") {
+    #Preview("Cards, flat") {
         OnboardingCardPreview(surface: .flat)
     }
 
-    #Preview("Permission cards, glass") {
+    #Preview("Cards, glass") {
         OnboardingCardPreview(surface: .glass)
     }
 #endif

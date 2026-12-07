@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import QuartzCore
 import SwiftUI
 import Testing
 @testable import ThawUI
@@ -33,5 +34,16 @@ struct ThawMotionTests {
         withThawAnimation(ThawMotion.quick) { ran += 1 }
         #expect(ran == 2)
         #expect(ThawMotion.reveal == .easeOut(duration: 0.6))
+    }
+
+    @Test("The soft landing is the curve the apps drew by hand: fast off the start, flat into the end")
+    func softLanding() {
+        func point(_ index: Int) -> [Float] {
+            var values: [Float] = [0, 0]
+            ThawMotion.softLanding.getControlPoint(at: index, values: &values)
+            return values
+        }
+        #expect(point(1) == [0.23, 1])
+        #expect(point(2) == [0.32, 1])
     }
 }
