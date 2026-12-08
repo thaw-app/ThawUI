@@ -30,6 +30,7 @@ public struct ThawCheckboxToggleStyle: ToggleStyle {
         } label: {
             HStack(spacing: ThawSpacing.compact) {
                 box(isOn: configuration.isOn)
+                    .thawAnimation(ThawMotion.quick, value: configuration.isOn)
                 configuration.label
             }
             .contentShape(Rectangle())
@@ -48,6 +49,7 @@ public struct ThawCheckboxToggleStyle: ToggleStyle {
                 .foregroundStyle(.primary)
                 .frame(width: Self.side, height: Self.side)
                 .thawSelectedFill(true, in: Self.shape)
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
         } else {
             Self.shape
                 .strokeBorder(.secondary, lineWidth: 1)

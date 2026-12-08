@@ -203,7 +203,7 @@ public struct AboutSettingsPane: View {
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.thawLink)
             .fixedSize(horizontal: false, vertical: true)
 
             copyright

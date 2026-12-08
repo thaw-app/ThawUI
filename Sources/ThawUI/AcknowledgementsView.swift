@@ -255,7 +255,7 @@ public struct AcknowledgementsView: View {
                 }
             }
             .font(ReadingPageType.body)
-            .buttonStyle(.plain)
+            .buttonStyle(.thawLink)
             .foregroundStyle(.primary)
         }
         .id(AcknowledgementsPage.credits)
@@ -284,7 +284,7 @@ public struct AcknowledgementsView: View {
                                 .font(ReadingPageType.body)
                                 .underline()
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.thawLink)
                         .foregroundStyle(.secondary)
                     }
                 }
@@ -323,7 +323,7 @@ public struct AcknowledgementsView: View {
                             Link(destination: url) {
                                 name.underline()
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.thawLink)
                         } else {
                             name
                         }

@@ -43,7 +43,8 @@ struct ThawTabSegments<Value: Hashable>: View {
         }
         .pickerStyle(.tabs)
         .labelsHidden()
-        .controlSize(sizing == .filling ? .large : .regular)
+        // A page's tabs can't fill their row, so the strip takes the largest size to read as the page's control.
+        .controlSize(sizing == .filling ? .extraLarge : .regular)
         .frame(maxWidth: sizing.maxWidth)
         .fixedSize(horizontal: sizing != .filling, vertical: true)
     }

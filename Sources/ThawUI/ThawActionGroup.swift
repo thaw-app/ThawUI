@@ -79,6 +79,8 @@ public struct ThawGroupedButtonStyle: ButtonStyle {
                 }
                 .contentShape([.interaction, .focusEffect], shape)
                 .opacity(isEnabled ? 1 : ThawInk.disabledOpacity)
+                .thawAnimation(ThawMotion.quick, value: isHovered, reduced: .fade)
+                .thawAnimation(ThawMotion.instant, value: configuration.isPressed, reduced: .fade)
                 .onHover { isHovered = $0 }
         }
     }

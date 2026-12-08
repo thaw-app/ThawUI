@@ -96,7 +96,7 @@ public struct SettingsWarningPill: View {
 
                     if let secondaryActionTitle, let secondaryAction {
                         Button(secondaryActionTitle, action: secondaryAction)
-                            .buttonStyle(.plain)
+                            .buttonStyle(.thawLink)
                             .font(.caption.weight(.medium))
                             .foregroundStyle(tint)
                             .controlSize(.small)

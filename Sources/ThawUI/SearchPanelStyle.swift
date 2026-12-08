@@ -295,10 +295,20 @@ public struct SearchPanelButtonStyle: ButtonStyle {
     public init() {}
 
     public func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(height: 22)
-            .frame(minWidth: 22)
-            .padding(ThawSpacing.capsuleInset)
-            .opacity(configuration.isPressed ? 0.7 : 1.0)
+        SearchPanelButton(configuration: configuration)
+    }
+
+    private struct SearchPanelButton: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .frame(height: 22)
+                .frame(minWidth: 22)
+                .padding(ThawSpacing.capsuleInset)
+                .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1.0) : ThawInk.disabledOpacity)
+                .thawAnimation(ThawMotion.instant, value: configuration.isPressed, reduced: .fade)
+        }
     }
 }

@@ -70,6 +70,7 @@ public struct HotkeyRecorder<Label: View>: View {
     private let label: Label
 
     @State private var capture = KeyCapture()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// A nil key combination shows the control as empty. A nil width lets it grow from a minimum of 132; set one for a
     /// narrow row or recorders that must line up. onRecordingChange gets true when a recording starts, false when it ends.
@@ -189,6 +190,7 @@ public struct HotkeyRecorder<Label: View>: View {
             .resizable()
             .aspectRatio(1, contentMode: .fit)
             .padding(inset)
+            .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
             .accessibilityLabel(Text(description))
     }
 }
@@ -325,5 +327,6 @@ private struct SegmentButtonStyle: ButtonStyle {
             }
             .thawGlass(.control, in: borderShape)
             .contentShape([.interaction, .focusEffect], borderShape)
+            .thawAnimation(ThawMotion.quick, value: isFilled, reduced: .fade)
     }
 }
