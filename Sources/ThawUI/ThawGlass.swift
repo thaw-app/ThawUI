@@ -174,8 +174,8 @@ public enum ThawRadius {
     public static let row: CGFloat = 8
     /// Fields, pickers, small buttons, and strips inside a panel.
     public static let control: CGFloat = 12
-    /// Grouped cards and hand-built card containers on a pane.
-    public static let card: CGFloat = 16
+    /// Hand-built card containers on a pane, at the radius of the system's grouped form cards.
+    public static let card: CGFloat = 12
     /// Free-floating panels over the desktop.
     public static let panel: CGFloat = 24
 }

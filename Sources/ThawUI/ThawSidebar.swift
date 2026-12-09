@@ -199,8 +199,9 @@ private struct ThawSidebarPageRow<Icon: View>: View {
         18
     }
 
+    /// System Settings' sidebar rows.
     private static var height: CGFloat {
-        32
+        28
     }
 
     private var shape: RoundedRectangle {
