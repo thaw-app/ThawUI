@@ -28,11 +28,7 @@ public enum ThawHUD {
 
     /// Reads a capsule's text to VoiceOver, which can't reach the click-through panel. Tests replace it.
     public static var announce: (String) -> Void = { text in
-        NSAccessibility.post(
-            element: NSApp as Any,
-            notification: .announcementRequested,
-            userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue]
-        )
+        ThawAnnouncement.post(text, priority: .high)
     }
 
     /// The fade-out, kept under Reduce Motion since only opacity changes.

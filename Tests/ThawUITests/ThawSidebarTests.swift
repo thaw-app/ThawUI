@@ -76,4 +76,15 @@ struct ThawSidebarTests {
     func iconFollowsTextSize() {
         #expect(ThawType.sidebarSymbol == Font.system(.title3))
     }
+
+    @MainActor
+    @Test("Arrowing speaks the page it reaches by its spoken title, and nothing at an end or without one")
+    func announcesThePage() {
+        func sidebar(_ current: String, spokenTitle: ((String) -> String)?) -> ThawSidebar<String, EmptyView> {
+            ThawSidebar(rows: Self.rows, current: current, select: { _ in }, title: { Text($0) }, spokenTitle: spokenTitle, icon: { _ in EmptyView() })
+        }
+        #expect(sidebar("general", spokenTitle: \.localizedCapitalized).announcement(moving: .down) == "Commands")
+        #expect(sidebar("about", spokenTitle: \.localizedCapitalized).announcement(moving: .down) == nil)
+        #expect(sidebar("general", spokenTitle: nil).announcement(moving: .down) == nil)
+    }
 }

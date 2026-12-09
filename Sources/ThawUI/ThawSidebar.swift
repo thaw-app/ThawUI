@@ -97,6 +97,8 @@ public struct ThawSidebar<Page: Hashable, Icon: View>: View {
     private let title: (Page) -> Text
     private let icon: (Page) -> Icon
     private let isDimmed: (Page) -> Bool
+    /// A page's name for VoiceOver as the arrow keys reach it, since title is a Text and can't be read as a string.
+    private let spokenTitle: ((Page) -> String)?
 
     @FocusState private var isFocused: Bool
     @Environment(\.thawTheme) private var theme
@@ -109,6 +111,7 @@ public struct ThawSidebar<Page: Hashable, Icon: View>: View {
         select: @escaping (Page) -> Void,
         title: @escaping (Page) -> Text,
         isDimmed: @escaping (Page) -> Bool = { _ in false },
+        spokenTitle: ((Page) -> String)? = nil,
         @ViewBuilder icon: @escaping (Page) -> Icon
     ) {
         self.rows = rows
@@ -118,6 +121,7 @@ public struct ThawSidebar<Page: Hashable, Icon: View>: View {
         self.select = select
         self.title = title
         self.isDimmed = isDimmed
+        self.spokenTitle = spokenTitle
         self.icon = icon
     }
 
@@ -138,11 +142,17 @@ public struct ThawSidebar<Page: Hashable, Icon: View>: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .thawKeyboardList(isFocused: $isFocused) { direction in
+        .thawKeyboardList(isFocused: $isFocused, announcement: announcement(moving:)) { direction in
             if let page = Row.page(moving: direction, from: current, in: rows) {
                 select(page)
             }
         }
+    }
+
+    /// The name of the page an arrow key moves to, for VoiceOver; nil at either end or without spokenTitle.
+    func announcement(moving direction: MoveCommandDirection) -> String? {
+        guard let spokenTitle else { return nil }
+        return Row.page(moving: direction, from: current, in: rows).map(spokenTitle)
     }
 
     @ViewBuilder
@@ -289,6 +299,7 @@ struct SelectionFill<S: InsettableShape>: ViewModifier {
                 select: { current = $0 },
                 title: { Text(verbatim: $0.rawValue) },
                 isDimmed: { $0 == .advanced },
+                spokenTitle: \.rawValue,
                 icon: { Image(systemName: $0.symbol) }
             )
             .frame(width: ThawSidebar<SidebarPreviewPage, Image>.width, height: 360)

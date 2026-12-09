@@ -48,6 +48,12 @@ public nonisolated struct HotkeyRecorderStrings: Sendable {
         self.reservedMessage = reservedMessage
         self.chooseAnother = chooseAnother
     }
+
+    /// A combination as the control shows and VoiceOver reads it, with these strings' name for the space bar.
+    @MainActor
+    func title(for keyCombination: KeyCombination) -> String {
+        keyCombination.displayValue(spaceName: String(localized: spaceKey))
+    }
 }
 
 // MARK: - HotkeyRecorder
@@ -134,11 +140,11 @@ public struct HotkeyRecorder<Label: View>: View {
     }
 
     private func startCapture() {
-        capture.start(onRecordingChange: onRecordingChange) { keyCombination = $0 }
+        capture.start(announcing: strings, onRecordingChange: onRecordingChange) { keyCombination = $0 }
     }
 
     func title(for keyCombination: KeyCombination) -> String {
-        keyCombination.displayValue(spaceName: String(localized: strings.spaceKey))
+        strings.title(for: keyCombination)
     }
 
     /// The wider half, which reports the current state and starts a recording.
@@ -209,7 +215,10 @@ final class KeyCapture {
 
     @ObservationIgnored private let isReserved: (KeyCombination) -> Bool
     @ObservationIgnored private let beep: () -> Void
+    @ObservationIgnored private let announce: (String) -> Void
     @ObservationIgnored private var monitor: Any?
+    /// The words spoken as the recording starts and as it takes a combination; nil keeps both quiet.
+    @ObservationIgnored private var spoken: HotkeyRecorderStrings?
     @ObservationIgnored private var onRecordingChange: (Bool) -> Void = { _ in
         // Set by start.
     }
@@ -220,17 +229,24 @@ final class KeyCapture {
 
     init(
         isReserved: @escaping (KeyCombination) -> Bool = { $0.isSystemReserved },
-        beep: @escaping () -> Void = { NSSound.beep() }
+        beep: @escaping () -> Void = { NSSound.beep() },
+        announce: @escaping (String) -> Void = { ThawAnnouncement.post($0) }
     ) {
         self.isReserved = isReserved
         self.beep = beep
+        self.announce = announce
     }
 
-    /// Begins intercepting key presses.
-    func start(onRecordingChange: @escaping (Bool) -> Void, onCapture: @escaping (KeyCombination) -> Void) {
+    /// Begins intercepting key presses. VoiceOver doesn't reread the button, so strings' prompt and the combination taken are announced.
+    func start(
+        announcing strings: HotkeyRecorderStrings? = nil,
+        onRecordingChange: @escaping (Bool) -> Void,
+        onCapture: @escaping (KeyCombination) -> Void
+    ) {
         guard !isListening else {
             return
         }
+        spoken = strings
         self.onRecordingChange = onRecordingChange
         self.onCapture = onCapture
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -241,6 +257,9 @@ final class KeyCapture {
         }
         isListening = true
         onRecordingChange(true)
+        if let strings {
+            announce(String(localized: strings.typeShortcut))
+        }
     }
 
     /// Stops intercepting key presses and puts the hotkeys back to work.
@@ -284,6 +303,9 @@ final class KeyCapture {
         }
 
         onCapture(keyCombination)
+        if let spoken {
+            announce(spoken.title(for: keyCombination))
+        }
         stop()
     }
 }

@@ -52,6 +52,8 @@ public struct LauncherResultList<Row: Identifiable, RowContent: View>: View {
                                 .contentShape(Rectangle())
                                 .onTapGesture(count: 2) { activate(index) }
                                 .onTapGesture { select(index) }
+                                // VoiceOver has no double click, so its press opens the row.
+                                .accessibilityAction { activate(index) }
                         }
                         .id(row.id)
                     }
