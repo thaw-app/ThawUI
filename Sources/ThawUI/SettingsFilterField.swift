@@ -14,6 +14,7 @@ public struct SettingsFilterField: View {
     public let clearLabel: LocalizedStringResource
     @Binding public var text: String
     @FocusState private var isFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
         prompt: LocalizedStringResource,
@@ -45,11 +46,15 @@ public struct SettingsFilterField: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(clearLabel))
+                .transition(.fade(reduceMotion: reduceMotion, animation: ThawMotion.quick))
             }
         }
         .padding(.horizontal, ThawSpacing.inset)
         .frame(height: 36)
         .background(.quaternary.opacity(0.6), in: Self.shape)
+        // The focused-field border the panel's search field draws.
+        .overlay(Self.shape.strokeBorder(.tint, lineWidth: 1).opacity(isFocused ? 1 : 0))
+        .thawAnimation(ThawMotion.quick, value: isFocused, reduced: .fade)
         // A click anywhere on the field, the glass included, puts the cursor in it.
         .contentShape(Self.shape)
         .onTapGesture { isFocused = true }

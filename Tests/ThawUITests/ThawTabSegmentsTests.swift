@@ -61,6 +61,31 @@ struct ThawTabSegmentsTests {
         #expect(strip.height > pill.height)
     }
 
+    @Test("A tab strip's segments share the whole row, as Calendar's inbox tabs do")
+    func stripFillsItsRow() {
+        guard #available(macOS 27, *) else { return }
+        let strip = Self.fittingSize(of: Self.segments(.filling).frame(width: 600))
+        let pill = Self.fittingSize(of: Self.segments(.fitted(showsTitles: true)))
+        #expect(strip.width == 600)
+        #expect(pill.width < 600)
+    }
+
+    @Test("Choosing a tab in the strip sets the selection to that tab's value")
+    func stripSelects() {
+        guard #available(macOS 27, *) else { return }
+        var selection = 1
+        let binding = Binding(get: { selection }, set: { selection = $0 })
+        let coordinator = ThawFillingTabs<Int>.Coordinator(selection: binding, values: Self.options.map(\.value))
+        let control = NSSegmentedControl()
+        control.segmentCount = Self.options.count
+        control.selectedSegment = 2
+        coordinator.select(control)
+        #expect(selection == 3)
+        control.selectedSegment = -1
+        coordinator.select(control)
+        #expect(selection == 3)
+    }
+
     /// Retain cycles in this process that hold a segment, as /usr/bin/leaks reports them; nil when leaks can't run.
     private static func segmentCycles() -> Int? {
         let leaks = Process()

@@ -32,6 +32,9 @@ public struct AboutSettingsPane: View {
 
     private static let iconSize: CGFloat = 96
 
+    /// Wide enough that Automatic updates and its three choices share one line.
+    private static let columnWidth: CGFloat = 440
+
     /// Half the icon, so the name beside it does not outweigh it.
     private static let nameSize: CGFloat = 48
 
@@ -74,7 +77,7 @@ public struct AboutSettingsPane: View {
                 actions
                 footer
             }
-            .frame(maxWidth: 400)
+            .frame(maxWidth: Self.columnWidth)
             .padding(.horizontal, ThawSpacing.section)
             .padding(.vertical, 40)
             .frame(maxWidth: .infinity)
@@ -203,7 +206,7 @@ public struct AboutSettingsPane: View {
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.thawLink)
             .fixedSize(horizontal: false, vertical: true)
 
             copyright

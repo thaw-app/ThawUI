@@ -50,6 +50,7 @@ struct ThawTogglePillStyle: ToggleStyle {
         }
         .buttonStyle(.plain)
         .thawSelectionCue(isSelected: isOn, in: shape)
+        .thawAnimation(ThawMotion.quick, value: isOn, reduced: .fade)
         // A system switch reads its state in the user's language, so ThawUI needs no text of its own.
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }

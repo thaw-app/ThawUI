@@ -231,7 +231,7 @@ public struct ReadingPage<Content: View, Links: View, Accessory: View>: View {
     }
 
     private func select(_ id: String) {
-        withThawAnimation(ThawMotion.quick) {
+        withThawAnimation(ThawMotion.quick, reduced: .fade) {
             selection = id
         }
     }

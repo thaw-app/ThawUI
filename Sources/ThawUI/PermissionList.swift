@@ -128,6 +128,7 @@ public struct PermissionRow<Permission: PermissionRowPresentable>: View {
         .thawAnimation(ThawMotion.settle, value: permission.awaitingPromptAnswer)
         .thawAnimation(ThawMotion.settle, value: permission.offersChoosingFileAgain)
         .thawAnimation(ThawMotion.settle, value: permission.waitsAfterDecline)
+        .thawAnimation(ThawMotion.settle, value: permission.hasPermission)
         .onChange(of: permission.hasPermission) { _, granted in
             grantedWhileShown = granted
         }
