@@ -77,4 +77,27 @@ struct CustomTooltipTests {
         controller.cancel()
         #expect(!CustomTooltipPanel.shared.isVisible)
     }
+
+    @Test("The tooltip's text is the view's VoiceOver help, and follows it")
+    func textIsAccessibilityHelp() {
+        let view = NSView()
+        let controller = CustomTooltipController(text: "Opens the editor", view: view)
+        #expect(view.accessibilityHelp() == "Opens the editor")
+        controller.text = "Opens the inspector"
+        #expect(view.accessibilityHelp() == "Opens the inspector")
+    }
+
+    @Test("A tooltip that repeats the label adds no help, and help the view's owner set is kept")
+    func helpDefersToOwner() {
+        let labelled = NSView()
+        labelled.setAccessibilityLabel("Wi-Fi")
+        _ = CustomTooltipController(text: "Wi-Fi", view: labelled)
+        #expect(labelled.accessibilityHelp() == nil)
+
+        let owned = NSView()
+        let controller = CustomTooltipController(text: "Wi-Fi", view: owned)
+        owned.setAccessibilityHelp("Wi-Fi isn\u{2019}t responding")
+        controller.text = "Bluetooth"
+        #expect(owned.accessibilityHelp() == "Wi-Fi isn\u{2019}t responding")
+    }
 }

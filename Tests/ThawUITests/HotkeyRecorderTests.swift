@@ -193,4 +193,26 @@ struct HotkeyRecorderTests {
         #expect(view.strings.spaceKey == "Barra")
         #expect(view.title(for: KeyCombination(key: .space, modifiers: .option)) == "⌥ Barra")
     }
+
+    @Test("VoiceOver hears the prompt when a recording starts and the combination it takes, in the app's words")
+    func announcesPromptAndCombination() {
+        var spoken: [String] = []
+        let capture = KeyCapture(isReserved: { _ in false }, beep: {}, announce: { spoken.append($0) })
+        capture.start(announcing: Self.strings, onRecordingChange: { _ in }, onCapture: { _ in })
+        capture.consider(KeyCombination(key: .space, modifiers: .option))
+        #expect(spoken == ["Press keys", "⌥ Barra"])
+    }
+
+    @Test("Escape, a refused key and a reserved combination announce nothing beyond the prompt")
+    func quietWithoutACapture() {
+        var spoken: [String] = []
+        let capture = KeyCapture(isReserved: { $0 == Self.commandA }, beep: {}, announce: { spoken.append($0) })
+        defer { capture.stop() }
+        capture.start(announcing: Self.strings, onRecordingChange: { _ in }, onCapture: { _ in })
+        capture.consider(KeyCombination(key: .a, modifiers: []))
+        capture.consider(Self.commandA)
+        capture.isShowingReservedWarning = false
+        capture.consider(KeyCombination(key: .escape, modifiers: []))
+        #expect(spoken == ["Press keys"])
+    }
 }

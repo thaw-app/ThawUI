@@ -183,11 +183,18 @@ public final class CustomTooltipController {
     /// A unique identifier for this controller, used as the tooltip owner token.
     private let id = UUID()
 
-    public var text: String
+    /// Also the view's VoiceOver help, which never sees the tooltip panel.
+    public var text: String {
+        didSet { applyAccessibilityHelp() }
+    }
+
+    /// The help this controller set, so help from the view's owner is left alone.
+    private var appliedHelp: String?
 
     public init(text: String, view: NSView? = nil) {
         self.text = text
         self.view = view
+        applyAccessibilityHelp()
     }
 
     isolated deinit {
@@ -213,6 +220,16 @@ public final class CustomTooltipController {
         timer?.invalidate()
         timer = nil
         CustomTooltipPanel.shared.dismiss(owner: id)
+    }
+
+    /// Leaves help the view's owner set, and gives none when the text only repeats the view's label.
+    private func applyAccessibilityHelp() {
+        guard let view else { return }
+        let current = view.accessibilityHelp()
+        guard current == nil || current == appliedHelp else { return }
+        let help = text.isEmpty || text == view.accessibilityLabel() ? nil : text
+        view.setAccessibilityHelp(help)
+        appliedHelp = help
     }
 
     @MainActor

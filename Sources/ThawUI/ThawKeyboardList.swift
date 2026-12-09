@@ -11,14 +11,23 @@ import SwiftUI
 public extension View {
     /// Makes hand-drawn rows one keyboard stop that the arrow keys step through. The block's system
     /// ring is off, so the selected row shows focus with thawFocusRing.
+    ///
+    /// VoiceOver doesn't see the highlight move, so announcement returns what to say after onMove, or nil to stay quiet.
     func thawKeyboardList(
         isFocused: FocusState<Bool>.Binding,
+        announcement: @escaping (MoveCommandDirection) -> String? = { _ in nil },
         onMove: @escaping (MoveCommandDirection) -> Void
     ) -> some View {
         focusable()
             .focused(isFocused)
             .focusEffectDisabled()
-            .onMoveCommand(perform: onMove)
+            .onMoveCommand { direction in
+                onMove(direction)
+                if let text = announcement(direction) {
+                    // High, so a held arrow speaks where it is now, not every row it passed.
+                    ThawAnnouncement.post(text, priority: .high)
+                }
+            }
     }
 
     /// Draws the system keyboard focus ring just outside shape, for the
