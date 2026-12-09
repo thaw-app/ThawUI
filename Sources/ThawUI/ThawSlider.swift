@@ -5,10 +5,10 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import CompactSlider
 import SwiftUI
 
-public struct ThawSlider<Value: BinaryFloatingPoint, ValueLabel: View>: View {
+/// The system slider with a readout of its value, or a title above it when `showsValue` is on.
+public struct ThawSlider<Value: BinaryFloatingPoint, ValueLabel: View>: View where Value.Stride: BinaryFloatingPoint {
     @Binding private var value: Value
 
     private let bounds: ClosedRange<Value>
@@ -59,112 +59,113 @@ public struct ThawSlider<Value: BinaryFloatingPoint, ValueLabel: View>: View {
         self.valueLabel = Text(valueLabelKey)
     }
 
-    @State private var isLabelActive = false
-    @FocusState private var isFocused: Bool
-
-    private var height: CGFloat {
-        24
-    }
-
-    private var borderShape: some InsettableShape {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-    }
-
     public var body: some View {
-        CompactSlider(value: $value, in: bounds, step: step ?? 0)
-            // A slider whose default sits in the middle fills out from there, so the fill shows which way it moved.
-            .compactSliderStyle(default: .horizontal(fillsFromCenter ? .center : .leading))
-            .frame(height: height)
-            .onContinuousHover { phase in
-                if case .active = phase {
-                    isLabelActive = true
-                } else {
-                    isLabelActive = false
-                }
-            }
-            .overlay {
+        if showsValue {
+            // A titled slider reads like Dock's Size and Magnification: its title and value above the track.
+            VStack(alignment: .leading, spacing: ThawSpacing.tight) {
                 HStack(spacing: ThawSpacing.tight) {
                     valueLabel
-                        .scaleEffect(x: reversed ? -1 : 1, y: 1)
-                    if showsValue {
-                        Spacer()
-                        if reversed {
-                            if let unit {
-                                Text(unit)
-                                    .scaleEffect(x: -1, y: 1)
-                            }
-                            Text(value.formatted())
-                                .monospacedDigit()
-                                .scaleEffect(x: -1, y: 1)
-                        } else {
-                            Text(value.formatted())
-                                .monospacedDigit()
-                            if let unit {
-                                Text(unit)
-                            }
-                        }
-                    }
+                    Spacer(minLength: ThawSpacing.base)
+                    valueText
                 }
-                .padding(.horizontal, ThawSpacing.base)
-                .frame(height: height)
-                // Match ThawInk.supporting at idle; the slider's only label must clear 4.5:1 contrast.
-                .opacity(isLabelActive ? 0.85 : 0.7)
-                .thawAnimation(ThawMotion.quick, value: isLabelActive)
-                .allowsHitTesting(false)
+                .font(ThawType.sublabel)
+                .foregroundStyle(ThawInk.supporting)
+                slider
             }
-            .thawGlass(.control, in: borderShape)
-            .compactSliderHandleStyle(.hidden())
-            .compactSliderScale(alignment: .top, lineLength: 6)
-            .compactSliderOptionsByAdding(.tapToSlide, .snapToSteps)
-            .compactSliderProgress { configuration in
-                Rectangle().fill(
-                    configuration.focusState.isFocused
-                        ? Color.accentColor : Color.accentColor.opacity(0.8)
-                )
+        } else {
+            HStack(spacing: ThawSpacing.base) {
+                slider
+                valueLabel
+                    .font(ThawType.detail)
+                    .foregroundStyle(ThawInk.supporting)
+                    .frame(minWidth: Self.readoutWidth, alignment: .trailing)
             }
-            .scaleEffect(x: reversed ? -1 : 1, y: 1)
-            .clipShape(borderShape)
-            .contentShape([.interaction, .focusEffect], borderShape)
-            // CompactSlider skips keyboard focus; add Tab focus, arrow-key movement, and the system focus ring.
-            .focusable()
-            .focused($isFocused)
-            .focusEffectDisabled(false)
-            .onMoveCommand(perform: nudge)
-            // CompactSlider has no accessibility support; a system slider supplies VoiceOver's label, value, and adjustment gestures.
-            .accessibilityRepresentation {
-                if let step {
-                    Slider(value: accessibilityValue, in: accessibilityBounds, step: Double(step)) {
-                        valueLabel
-                    }
-                } else {
-                    Slider(value: accessibilityValue, in: accessibilityBounds) {
-                        valueLabel
-                    }
-                }
-            }
-    }
-
-    /// One keyboard step: the slider's own step, or a hundredth of its range.
-    /// A reversed slider runs right to left on screen, so left and right swap.
-    private func nudge(_ direction: MoveCommandDirection) {
-        let increment = step ?? (bounds.upperBound - bounds.lowerBound) / 100
-        let sign: Value = switch direction {
-        case .right, .up: reversed ? -1 : 1
-        case .left, .down: reversed ? 1 : -1
-        @unknown default: 0
         }
-        value = min(bounds.upperBound, max(bounds.lowerBound, value + sign * increment))
     }
 
-    private var accessibilityValue: Binding<Double> {
-        Binding(
-            get: { Double(value) },
-            set: { value = Value($0) }
+    /// The system slider: a tick under each step when there are few enough to tell apart, and a fill that
+    /// grows from the middle when the default sits there.
+    @ViewBuilder
+    private var slider: some View {
+        if let step, Self.marksSteps(in: bounds, step: step) {
+            Slider(
+                value: shownValue,
+                in: bounds,
+                step: Value.Stride(step),
+                neutralValue: neutralValue,
+                label: { valueLabel },
+                currentValueLabel: { valueLabel },
+                tick: { SliderTick($0) }
+            )
+            .labelsHidden()
+        } else {
+            // A step too fine to mark still snaps, by rounding; the system draws a tick for every step it's given.
+            Slider(value: snapped(shownValue), in: bounds, neutralValue: neutralValue, label: { valueLabel }, currentValueLabel: { valueLabel })
+                .labelsHidden()
+                // VoiceOver's increment would otherwise move a fraction of the range, not one step.
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: nudge(by: 1)
+                    case .decrement: nudge(by: -1)
+                    @unknown default: break
+                    }
+                }
+        }
+    }
+
+    /// One step on screen; a reversed slider runs right to left, so the value moves the other way.
+    private func nudge(by sign: Value) {
+        let increment = step ?? (bounds.upperBound - bounds.lowerBound) / 100
+        let delta = reversed ? -sign * increment : sign * increment
+        value = min(bounds.upperBound, max(bounds.lowerBound, value + delta))
+    }
+
+    private func snapped(_ binding: Binding<Value>) -> Binding<Value> {
+        guard let step, step > 0 else { return binding }
+        return Binding(
+            get: { binding.wrappedValue },
+            set: { binding.wrappedValue = bounds.lowerBound + (($0 - bounds.lowerBound) / step).rounded() * step }
         )
     }
 
-    private var accessibilityBounds: ClosedRange<Double> {
-        Double(bounds.lowerBound) ... Double(bounds.upperBound)
+    private var valueText: some View {
+        HStack(spacing: ThawSpacing.hairline) {
+            Text(value.formatted())
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(value)))
+            if let unit {
+                Text(unit)
+            }
+        }
+        .thawAnimation(ThawMotion.quick, value: Double(value))
+    }
+
+    /// Wide enough for readouts such as "2.5 seconds", so the track keeps its length as the value changes.
+    static var readoutWidth: CGFloat {
+        72
+    }
+
+    /// Ticks mark every step, as System Settings' sliders do, until they would crowd the track.
+    static func marksSteps(in bounds: ClosedRange<Value>, step: Value) -> Bool {
+        guard step > 0 else { return false }
+        return (bounds.upperBound - bounds.lowerBound) / step <= 16
+    }
+
+    /// Where the fill starts: the middle for a centred default, and the far end for a reversed slider.
+    private var neutralValue: Value? {
+        if fillsFromCenter {
+            return (bounds.lowerBound + bounds.upperBound) / 2
+        }
+        return reversed ? bounds.upperBound : nil
+    }
+
+    /// A reversed slider runs right to left, so the track shows the mirror of the value.
+    private var shownValue: Binding<Value> {
+        guard reversed else { return $value }
+        return Binding(
+            get: { bounds.lowerBound + bounds.upperBound - value },
+            set: { value = bounds.lowerBound + bounds.upperBound - $0 }
+        )
     }
 }
 

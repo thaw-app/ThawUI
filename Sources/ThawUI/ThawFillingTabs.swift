@@ -43,8 +43,9 @@ struct ThawFillingTabs<Value: Hashable>: NSViewRepresentable {
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView control: NSSegmentedControl, context _: Context) -> CGSize? {
+        // Narrower than its labels, the control shortens them rather than pushing its column wider.
         let fitting = control.intrinsicContentSize
-        return CGSize(width: max(proposal.width ?? fitting.width, fitting.width), height: fitting.height)
+        return CGSize(width: proposal.width ?? fitting.width, height: fitting.height)
     }
 
     final class Coordinator: NSObject {

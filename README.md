@@ -2,8 +2,8 @@
 
 The SwiftUI controls and styles shared by [Thaw](https://github.com/thaw-app/Thaw) and [Floe](https://github.com/thaw-app/Floe).
 
-Depends only on SwiftUI, AppKit, Foundation, CoreGraphics, Combine, Carbon (for
-key codes and the system's reserved shortcuts), and CompactSlider. It knows
+Depends only on SwiftUI, AppKit, Foundation, CoreGraphics, Combine and Carbon
+(for key codes and the system's reserved shortcuts). It knows
 nothing about app state, the settings model, or the menu bar, so more than one
 app can use it.
 
