@@ -22,8 +22,10 @@ struct ChangelogDocumentDegradationTests {
     /// The plain text of a block, so a prose block and a callout assert the same way.
     private func plain(_ block: ChangelogDocument.Block) -> String {
         switch block {
-        case let .text(text):
+        case let .text(text), let .paragraph(text):
             plain(text)
+        case let .badge(badge):
+            badge.alt
         case let .callout(callout):
             plain(callout)
         }

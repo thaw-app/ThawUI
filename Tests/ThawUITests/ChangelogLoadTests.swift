@@ -87,4 +87,14 @@ struct ChangelogLoadTests {
             #expect(loaded.document?.releases.map(\.version) == ["1.0.0"])
         }
     }
+
+    @Test("the fetch goes to the network, not the system's download cache")
+    func fetchSkipsTheDownloadCache() throws {
+        let url = try #require(URL(string: "https://example.com/CHANGELOG.md"))
+        let request = ChangelogDocument.fetchRequest(for: url)
+
+        #expect(request.url == url)
+        #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
+        #expect(request.timeoutInterval == 10)
+    }
 }

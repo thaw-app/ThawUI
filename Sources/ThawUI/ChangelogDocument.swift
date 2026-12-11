@@ -10,11 +10,17 @@ import SwiftUI
 // MARK: - ChangelogDocument
 
 /// Keep a Changelog release notes, not localized: ## [version] releases, ### sections, #### themes, dash bullets,
-/// numbered steps and inline markdown. Prose before a release's first section becomes a paragraph; the rest is dropped.
+/// numbered steps and inline markdown. Prose and badge lines are kept wherever a release has them; the file's preamble
+/// is dropped.
 public nonisolated struct ChangelogDocument {
-    /// One block of release prose: plain text, or a GitHub alert.
+    /// One block of release prose.
     public enum Block {
+        /// A bullet in a section, or a bullet or paragraph in the intro.
         case text(AttributedString)
+        /// Prose between a section's bullets.
+        case paragraph(AttributedString)
+        /// A badge line inside a section. The intro's badges are the release's badges.
+        case badge(Badge)
         case callout(Callout)
     }
 
@@ -161,11 +167,17 @@ public nonisolated struct ChangelogDocument {
         return (nil, .unavailable)
     }
 
-    private static func fetchedText(from url: URL) async -> String? {
-        var request = URLRequest(url: url)
+    /// Skips the system's download cache: a copy it keeps for the response's max-age, or that a lagging CDN
+    /// node confirms as current, keeps an edit to the notes off the page. The last fetch is already cached here.
+    static func fetchRequest(for url: URL) -> URLRequest {
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.timeoutInterval = 10
+        return request
+    }
+
+    private static func fetchedText(from url: URL) async -> String? {
         guard
-            let (data, response) = try? await URLSession.shared.data(for: request), let http = response as? HTTPURLResponse, (200 ..< 300).contains(http.statusCode), let text = String(data: data, encoding: .utf8)
+            let (data, response) = try? await URLSession.shared.data(for: fetchRequest(for: url)), let http = response as? HTTPURLResponse, (200 ..< 300).contains(http.statusCode), let text = String(data: data, encoding: .utf8)
         else {
             return nil
         }
@@ -258,21 +270,19 @@ public nonisolated struct ChangelogDocument {
             document.releases.append(release)
         }
 
-        // Prose ahead of a release's first section becomes an intro paragraph; prose anywhere else,
-        // including the file preamble, is dropped.
+        // Prose ahead of a release's first section becomes an intro paragraph, and after it a paragraph in
+        // the open theme. The file preamble, ahead of any release, is dropped.
         func flushParagraph() {
             guard let paragraph = pendingParagraph else { return }
             pendingParagraph = nil
-            guard !document.releases.isEmpty else { return }
-            var release = document.releases.removeLast()
-            if release.sections.isEmpty {
-                if release.intro.isEmpty, release.facts == nil, let facts = Self.factsLine(paragraph) {
-                    release.facts = facts
-                } else {
-                    release.intro.append(.text(inline(paragraph)))
-                }
+            guard let release = document.releases.last else { return }
+            if !release.sections.isEmpty {
+                appendBlock(.paragraph(inline(paragraph)))
+            } else if release.intro.isEmpty, release.facts == nil, let facts = Self.factsLine(paragraph) {
+                document.releases[document.releases.endIndex - 1].facts = facts
+            } else {
+                appendBlock(.text(inline(paragraph)))
             }
-            document.releases.append(release)
         }
 
         func flushCallout() {
@@ -369,15 +379,13 @@ public nonisolated struct ChangelogDocument {
                 pendingBullet?.append(" " + line)
             } else if let match = line.wholeMatch(of: badgePattern) {
                 flushParagraph()
-                guard var release = document.releases.popLast() else { continue }
-                if release.sections.isEmpty, let url = badgeURL(String(match.url)) {
-                    release.badges.append(Badge(
-                        alt: String(match.alt),
-                        imageFileName: String(match.image),
-                        url: url
-                    ))
+                guard let release = document.releases.last, let url = badgeURL(String(match.url)) else { continue }
+                let badge = Badge(alt: String(match.alt), imageFileName: String(match.image), url: url)
+                if release.sections.isEmpty {
+                    document.releases[document.releases.endIndex - 1].badges.append(badge)
+                } else {
+                    appendBlock(.badge(badge))
                 }
-                document.releases.append(release)
             } else if line.hasPrefix("<") {
                 // The panel has no renderer for raw HTML.
                 flushParagraph()
