@@ -21,8 +21,10 @@ struct ChangelogDocumentReleasePartsTests {
     /// The plain text of a block, so a prose block and a callout assert the same way.
     private func plain(_ block: ChangelogDocument.Block) -> String {
         switch block {
-        case let .text(text):
+        case let .text(text), let .paragraph(text):
             plain(text)
+        case let .badge(badge):
+            badge.alt
         case let .callout(callout):
             plain(callout)
         }
@@ -119,8 +121,6 @@ struct ChangelogDocumentReleasePartsTests {
 
         ### Added
 
-        Prose inside a section is still dropped.
-
         - A real bullet.
         """)
 
@@ -131,6 +131,43 @@ struct ChangelogDocumentReleasePartsTests {
         #expect(release.badges.first?.imageFileName == "Badge.svg")
         #expect(release.badges.first?.url.absoluteString == "https://example.com/thaw")
         #expect(release.sections[0].themes[0].bullets.map(plain) == ["A real bullet."])
+    }
+
+    @Test("prose and badge lines inside a section stay in place between its bullets")
+    func sectionProseAndBadges() throws {
+        let document = ChangelogDocument.parse("""
+        ## [1.0.0]
+
+        ### Thanks
+
+        Built with code from:
+
+        - A contributor.
+
+        and testing from
+        everyone else.
+
+        [![Supporter](Supporter.svg)](https://example.com/oss)
+
+        - A tool.
+        """)
+
+        let blocks = try #require(document.releases.first?.sections.first?.themes.first?.bullets)
+        let shape = blocks.map { block -> String in
+            switch block {
+            case let .text(text): "b:" + plain(text)
+            case let .paragraph(text): "p:" + plain(text)
+            case let .badge(badge): "badge:" + badge.alt + " " + badge.url.absoluteString
+            case let .callout(callout): "c:" + plain(callout)
+            }
+        }
+        #expect(shape == [
+            "p:Built with code from:",
+            "b:A contributor.",
+            "p:and testing from everyone else.",
+            "badge:Supporter https://example.com/oss",
+            "b:A tool.",
+        ])
     }
 
     @Test(

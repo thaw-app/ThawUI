@@ -271,18 +271,20 @@ public struct WhatsNewView: View {
         .transition(.opacity)
     }
 
-    /// A release's intro: prose, or an alert, which sits at full width.
+    /// A block at full width: the intro's prose, a paragraph, a badge or an alert.
     @ViewBuilder
     private func releaseBlock(_ block: ChangelogDocument.Block) -> some View {
         switch block {
-        case let .text(text):
+        case let .text(text), let .paragraph(text):
             ReadingParagraph(text)
+        case let .badge(badge):
+            badgeButton(badge)
         case let .callout(callout):
             ChangelogCalloutView(callout: callout, label: strings.calloutName(callout.kind))
         }
     }
 
-    /// A theme's body: bullets keep their marker, an alert does not.
+    /// A theme's body: bullets keep their marker; paragraphs, badges and alerts do not.
     @ViewBuilder
     private func themeBlock(_ block: ChangelogDocument.Block) -> some View {
         switch block {
@@ -292,8 +294,8 @@ public struct WhatsNewView: View {
                     .foregroundStyle(.tertiary)
                 ReadingParagraph(text)
             }
-        case let .callout(callout):
-            ChangelogCalloutView(callout: callout, label: strings.calloutName(callout.kind))
+        case .paragraph, .badge, .callout:
+            releaseBlock(block)
         }
     }
 
