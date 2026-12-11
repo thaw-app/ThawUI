@@ -50,8 +50,8 @@ public nonisolated enum UpdateChannel: String, CaseIterable, Identifiable, Senda
     /// Alpha builds for macOS 27 (sparkle:channel = alpha).
     case alpha
 
-    /// Stable carries incompatible builds, so offering it would stop updates.
-    public static let selectable: [UpdateChannel] = [.beta, .alpha]
+    /// The channels Settings offers.
+    public static let selectable: [UpdateChannel] = allCases
 
     /// Preserve the persisted key so existing channel choices carry over.
     public static let defaultsKey = "UpdateChannel"
