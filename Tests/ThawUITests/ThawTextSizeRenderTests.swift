@@ -182,6 +182,49 @@ struct ThawTextSizeRenderTests {
         }
     }
 
+    /// The point size of the words in the segmented control that make draws, at each text size.
+    private static func segmentWords(_ make: () -> some View) throws -> [CGFloat] {
+        func control(in view: NSView) -> NSSegmentedControl? {
+            view as? NSSegmentedControl ?? view.subviews.lazy.compactMap(control).first
+        }
+        return try ThawTextSize.allCases.map { size in
+            let host = NSHostingView(rootView: make().thawTextSize(size))
+            host.layoutSubtreeIfNeeded()
+            return try #require(control(in: host)?.font).pointSize
+        }
+    }
+
+    @Test("The words inside ThawUI's controls are smaller at small text and larger at large and extra large")
+    func controlWords() throws {
+        guard #available(macOS 27, *) else { return }
+        let segments = try Self.segmentWords { ThawTextSizePicker(strings: ThawTextSizeStrings(title: "Text size") { _ in "Large" }) }
+        let tabs = try Self.segmentWords {
+            ThawTabStrip(selection: .constant(0), items: [.init(0, title: "Hidden", systemImage: "eye.slash"), .init(1, title: "Always Hidden", systemImage: "eye")])
+        }
+        #expect(segments == [12, 13, 15, 17])
+        #expect(tabs == [12, 13, 15, 17])
+
+        let controls = [
+            "segments": Self.idealSizes { ThawTextSizePicker(strings: ThawTextSizeStrings(title: "Text size") { _ in "Large" }).thawTextSize($0) },
+            "pop-up": Self.idealSizes { ThawPicker("Window", selection: .constant(1)) { Text(verbatim: "Match the system").tag(1) }.labelsHidden().thawTextSize($0) },
+            "menu": Self.idealSizes { ThawMenu { Button("Beta") { /* never pressed here */ } } title: { Text(verbatim: "Stable") }.thawTextSize($0) },
+            "button": Self.idealSizes { Button("Check Now") { /* never pressed here */ }.buttonStyle(.settingsGlass).thawTextSize($0) },
+        ]
+        for (name, sizes) in controls {
+            #expect(Self.growsAtEachStep(sizes.map(\.width)), "\(name): \(sizes)")
+            #expect(sizes[0].height <= sizes[1].height && sizes[1].height < sizes[3].height, "\(name): \(sizes)")
+        }
+    }
+
+    @Test("A small button stepped up to regular at extra large keeps a small button's title")
+    func steppedButtonTitle() {
+        func width(_ button: some View) -> CGFloat {
+            NSHostingView(rootView: button.thawTextSize(.extraLarge).fixedSize()).fittingSize.width
+        }
+        let button = Button("Check Now") { /* never pressed here */ }.buttonStyle(.settingsGlass)
+        #expect(width(button.thawControlSize(.small)) < width(button.controlSize(.regular)))
+    }
+
     @Test("The sidebar's longest page name fits its width at every size")
     func sidebar() {
         let ideal = Self.idealSizes { size in

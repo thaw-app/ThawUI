@@ -52,9 +52,11 @@ public struct ThawEmptyState: View {
             }
 
             if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .thawControlSize(.small)
-                    .padding(.top, ThawSpacing.tight)
+                Button(action: action) {
+                    Text(actionTitle).modifier(ControlTextSize())
+                }
+                .thawControlSize(.small)
+                .padding(.top, ThawSpacing.tight)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

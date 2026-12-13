@@ -7,6 +7,8 @@
 
 import SwiftUI
 
+/// A glass menu button. Its title follows the text size in an app that targets macOS 27; SwiftUI draws a menu
+/// title at the control's size in one that targets an earlier macOS.
 public struct ThawMenu<Title: View, Label: View, Content: View>: View {
     private let title: Title
     private let label: Label
@@ -74,6 +76,7 @@ public struct ThawMenu<Title: View, Label: View, Content: View>: View {
             .buttonStyle(.glass)
             .labelsHidden()
             .fixedSize()
+            .modifier(SteppedControlSize())
     }
 
     @ViewBuilder
@@ -82,7 +85,7 @@ public struct ThawMenu<Title: View, Label: View, Content: View>: View {
             Menu {
                 menuContent
             } label: {
-                title
+                title.modifier(ControlTextSize())
             } primaryAction: {
                 primaryAction()
             }
@@ -90,7 +93,7 @@ public struct ThawMenu<Title: View, Label: View, Content: View>: View {
             Menu {
                 menuContent
             } label: {
-                title
+                title.modifier(ControlTextSize())
             }
         }
     }

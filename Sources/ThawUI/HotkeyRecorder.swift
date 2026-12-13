@@ -77,9 +77,9 @@ public struct HotkeyRecorder<Label: View>: View {
 
     @State private var capture = KeyCapture()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Wider with larger text. The height stays a regular button's: a taller control in a form row leaves
-    /// its label at the top, and the text still fits at extra large.
+    /// Wider with larger text, and as tall as a button beside it.
     @ThawScaledMetric private var minWidth: CGFloat = 132
+    @Environment(\.thawTextSize) private var textSize
 
     /// A nil key combination shows the control as empty. A nil width lets it grow from a minimum of 132; set one for a
     /// narrow row or recorders that must line up. onRecordingChange gets true when a recording starts, false when it ends.
@@ -130,7 +130,7 @@ public struct HotkeyRecorder<Label: View>: View {
 
     @ViewBuilder
     private var segments: some View {
-        let height = SegmentButtonStyle.outerRadius * 2
+        let height = SegmentButtonStyle.height(textSize)
         let content = HStack(spacing: 1) {
             displaySegment
             actionSegment
@@ -167,7 +167,7 @@ public struct HotkeyRecorder<Label: View>: View {
                 Text(strings.recordShortcut)
             }
         }
-        .buttonStyle(SegmentButtonStyle(side: .leading, isHighlighted: capture.isListening))
+        .buttonStyle(SegmentButtonStyle(side: .leading, isHighlighted: capture.isListening, textSize: textSize))
     }
 
     /// The square half, whose meaning depends on the phase: back out of a
@@ -182,7 +182,7 @@ public struct HotkeyRecorder<Label: View>: View {
         } label: {
             actionSegmentLabel
         }
-        .buttonStyle(SegmentButtonStyle(side: .trailing, isHighlighted: false))
+        .buttonStyle(SegmentButtonStyle(side: .trailing, isHighlighted: false, textSize: textSize))
         .aspectRatio(1, contentMode: .fit)
     }
 
@@ -318,8 +318,11 @@ final class KeyCapture {
 /// The style shared by the recorder's two halves, which round off the outer
 /// end of the control and leave the inner end square.
 struct SegmentButtonStyle: ButtonStyle {
-    /// Half the control's height, so the outer ends are round like the capsule buttons.
-    static let outerRadius: CGFloat = 12
+    /// A regular button's height, or a large one's where the text size steps buttons up.
+    static func height(_ textSize: ThawTextSize) -> CGFloat {
+        textSize.controlSize(from: .regular) == .large ? 28 : 24
+    }
+
     /// The end of the control a segment sits at.
     enum Side {
         case leading
@@ -328,6 +331,7 @@ struct SegmentButtonStyle: ButtonStyle {
 
     var side: Side
     var isHighlighted: Bool
+    var textSize: ThawTextSize
 
     @Environment(\.layoutDirection) private var layoutDirection
 
@@ -338,7 +342,8 @@ struct SegmentButtonStyle: ButtonStyle {
     }
 
     private var outline: some InsettableShape {
-        let r = Self.outerRadius
+        // Half the control's height, so the outer ends are round like the capsule buttons.
+        let r = Self.height(textSize) / 2
         let radii = Self.roundsLeftEdge(side, in: layoutDirection)
             ? RectangleCornerRadii(topLeading: r, bottomLeading: r)
             : RectangleCornerRadii(bottomTrailing: r, topTrailing: r)

@@ -61,7 +61,7 @@ struct ThawTabSegmentsTests {
         #expect(strip.height > pill.height)
     }
 
-    @Test("A tab strip's segments share the whole row, as Calendar's inbox tabs do")
+    @Test("A tab strip's segments share the whole row")
     func stripFillsItsRow() {
         guard #available(macOS 27, *) else { return }
         let strip = Self.fittingSize(of: Self.segments(.filling).frame(width: 600))
@@ -75,7 +75,7 @@ struct ThawTabSegmentsTests {
         guard #available(macOS 27, *) else { return }
         var selection = 1
         let binding = Binding(get: { selection }, set: { selection = $0 })
-        let coordinator = ThawFillingTabs<Int>.Coordinator(selection: binding, values: Self.options.map(\.value))
+        let coordinator = ThawSystemTabs<Int>.Coordinator(selection: binding, values: Self.options.map(\.value))
         let control = NSSegmentedControl()
         control.segmentCount = Self.options.count
         control.selectedSegment = 2

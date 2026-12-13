@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import SwiftUI
 
 /// How large an app draws its text. macOS draws text styles at one size whatever the system's text settings,
@@ -33,20 +34,36 @@ public enum ThawTextSize: String, CaseIterable, Sendable {
         self == .default ? length : (length * scale).rounded()
     }
 
-    /// The size for a system control that has base at the default text size: buttons, menus and segmented
-    /// pickers size their titles by control size and not by font. Large text steps them one size up. Small
-    /// text is a point smaller than the default, less than a step down, and extra large stops at one step:
-    /// the next size up outgrows the rows the controls sit in.
+    /// The size for a system control that has base at the default text size, so its box grows with its title.
+    /// Large text steps it one size up. Small text is a point smaller than the default, less than a step down,
+    /// and extra large stops at one step: the next size up outgrows the rows the controls sit in.
     public func controlSize(from base: ControlSize) -> ControlSize {
         let sizes: [ControlSize] = [.mini, .small, .regular, .large, .extraLarge]
         guard self == .large || self == .extraLarge, let index = sizes.firstIndex(of: base) else { return base }
         return sizes[min(index + 1, sizes.count - 1)]
+    }
+
+    /// The title size of a system control of size at this text size: 12, 13, 15 or 17 points for a regular one.
+    public func controlFontSize(_ size: ControlSize) -> CGFloat {
+        let appKitSize: NSControl.ControlSize = switch size {
+        case .mini: .mini
+        case .small: .small
+        case .large: .large
+        case .extraLarge: .extraLarge
+        default: .regular
+        }
+        return scaled(NSFont.systemFontSize(for: appKitSize))
     }
 }
 
 public extension EnvironmentValues {
     /// The size ThawType fonts and ThawScaledMetric lengths are drawn at. Set with thawTextSize().
     @Entry var thawTextSize = ThawTextSize.default
+}
+
+extension EnvironmentValues {
+    /// The size thawControlSize was given, before the text size stepped it.
+    @Entry var thawBaseControlSize: ControlSize?
 }
 
 public extension View {
@@ -56,9 +73,10 @@ public extension View {
         modifier(StoredTextSize())
     }
 
-    /// Draws this view's text at size: ThawType fonts, text with no font of its own and ThawScaledMetric
-    /// lengths. The default size changes nothing. System controls keep their sizes, as a grouped form draws
-    /// its switches small only while no control size is set; thawControlSize steps the ones a view sizes.
+    /// Draws this view's text at size: ThawType fonts, text with no font of its own, ThawScaledMetric lengths
+    /// and the words in ThawUI's controls. The default size changes nothing. A system button's title follows
+    /// only under a thawTextSized style; alerts, tooltips, menu items and .searchable fields keep the system's
+    /// size. No control size is set, as a grouped form draws its switches small only while none is.
     func thawTextSize(_ size: ThawTextSize) -> some View {
         modifier(TextSizeModifier(size: size))
     }
@@ -91,12 +109,72 @@ private struct TextSizeModifier: ViewModifier {
     }
 }
 
+/// A system control's title at the text size. Buttons, menus and segmented controls draw their titles at their
+/// control size's font and pass over the window's, but keep a font set on their label. The title is sized by the
+/// control size before thawControlSize stepped it, so it grows once. The default size sets none.
+struct ControlTextSize: ViewModifier {
+    @Environment(\.thawTextSize) private var textSize
+    @Environment(\.controlSize) private var controlSize
+    @Environment(\.thawBaseControlSize) private var baseControlSize
+
+    func body(content: Content) -> some View {
+        if textSize == .default {
+            content
+        } else {
+            content.font(.system(size: textSize.controlFontSize(baseControlSize ?? controlSize)))
+        }
+    }
+}
+
+/// A system button style whose title follows the text size, where base alone draws it at the control's size.
+/// At the default size it is base unchanged.
+public struct ThawTextSizedButtonStyle<Base: PrimitiveButtonStyle>: PrimitiveButtonStyle {
+    private let base: Base
+
+    public init(_ base: Base) {
+        self.base = base
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label.modifier(ControlTextSize())
+        }
+        .buttonStyle(base)
+    }
+}
+
+public extension PrimitiveButtonStyle {
+    /// A system button style, such as .bordered or .glass, with its title at the text size.
+    static func thawTextSized<Base: PrimitiveButtonStyle>(_ base: Base) -> Self where Self == ThawTextSizedButtonStyle<Base> {
+        ThawTextSizedButtonStyle(base)
+    }
+}
+
 private struct ControlSizeModifier: ViewModifier {
     let base: ControlSize
     @Environment(\.thawTextSize) private var textSize
 
     func body(content: Content) -> some View {
-        content.controlSize(textSize.controlSize(from: base))
+        content
+            .controlSize(textSize.controlSize(from: base))
+            .environment(\.thawBaseControlSize, base)
+    }
+}
+
+/// Steps the control size a view already has, once, for a system control whose box keeps its height as its
+/// title grows.
+struct SteppedControlSize: ViewModifier {
+    @Environment(\.thawTextSize) private var textSize
+    @Environment(\.controlSize) private var controlSize
+    @Environment(\.thawBaseControlSize) private var baseControlSize
+
+    func body(content: Content) -> some View {
+        let base = baseControlSize ?? controlSize
+        if textSize.controlSize(from: base) == controlSize {
+            content
+        } else {
+            content.modifier(ControlSizeModifier(base: base))
+        }
     }
 }
 

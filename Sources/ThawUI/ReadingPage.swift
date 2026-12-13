@@ -196,6 +196,7 @@ public struct ReadingPage<Content: View, Links: View, Accessory: View>: View {
                 } label: {
                     Text(olderLabel)
                         .foregroundStyle(.secondary)
+                        .modifier(ControlTextSize())
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)

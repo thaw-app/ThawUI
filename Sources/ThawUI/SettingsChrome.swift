@@ -38,10 +38,10 @@ public struct BehindWindowMaterialBackground: NSViewRepresentable {
     }
 }
 
-/// The system glass button, unmodified, so a Settings button looks like one
-/// in System Settings and follows macOS as the style changes.
-extension PrimitiveButtonStyle where Self == GlassButtonStyle {
-    public static var settingsGlass: GlassButtonStyle {
-        .glass
+/// The system glass button, so a Settings button looks like one in System Settings and follows macOS as the
+/// style changes. Only its title is changed, to the text size.
+public extension PrimitiveButtonStyle where Self == ThawTextSizedButtonStyle<GlassButtonStyle> {
+    static var settingsGlass: ThawTextSizedButtonStyle<GlassButtonStyle> {
+        .thawTextSized(.glass)
     }
 }

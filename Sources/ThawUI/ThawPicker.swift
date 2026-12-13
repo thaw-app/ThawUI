@@ -38,15 +38,18 @@ public struct ThawPicker<Label: View, SelectionValue: Hashable, Content: View>: 
     public var body: some View {
         LabeledContent {
             Picker(selection: $selection) {
+                // The pop-up's title is the chosen item, so the items carry the text size.
                 content
                     .labelStyle(.titleAndIcon)
                     .toggleStyle(.automatic)
+                    .modifier(ControlTextSize())
             } label: {
                 label
             }
             .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
+            .modifier(SteppedControlSize())
         } label: {
             label
         }
