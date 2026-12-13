@@ -9,8 +9,8 @@ import AppKit
 import SwiftUI
 
 /// The system's tabs control, new in macOS 27, hosted directly so its titles can follow the text size: SwiftUI's
-/// tabs picker draws them at the control's own size whatever the font. Fitted, it is set up as SwiftUI sets up
-/// that picker, titles or symbols alone; filling, its segments share the row evenly.
+/// tabs picker draws them at the control's own size whatever the font. Fitted, it shows titles or symbols alone;
+/// filling, its segments share the row evenly.
 @available(macOS 27, *)
 struct ThawSystemTabs<Value: Hashable>: NSViewRepresentable {
     @Binding var selection: Value
@@ -26,9 +26,8 @@ struct ThawSystemTabs<Value: Hashable>: NSViewRepresentable {
         control.role = .tabs
         control.trackingMode = .selectOne
         control.segmentDistribution = .fillEqually
-        if sizing == .filling {
-            control.borderShape = .capsule
-        }
+        // A regular control is a rounded rectangle unless asked; pickers and strips are both pills.
+        control.borderShape = .capsule
         control.target = context.coordinator
         control.action = #selector(Coordinator.select(_:))
         context.coordinator.systemFont = control.font
