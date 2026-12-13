@@ -80,6 +80,7 @@ struct ThawCapsuleSegments<Value: Hashable>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.thawTextSize) private var textSize
     @State private var isMoving = false
     @State private var moveCount = 0
     @State private var segmentFrames: [Value: CGRect] = [:]
@@ -258,10 +259,10 @@ struct ThawCapsuleSegments<Value: Hashable>: View {
             }
             .padding(.horizontal, sizing.horizontalPadding)
             .frame(
-                minWidth: sizing.minWidth,
+                minWidth: sizing.minWidth.map(textSize.scaled),
                 maxWidth: sizing.maxWidth,
-                minHeight: sizing.minHeight,
-                maxHeight: sizing.maxHeight
+                minHeight: textSize.scaled(sizing.minHeight),
+                maxHeight: sizing.maxHeight.map(textSize.scaled)
             )
             .background {
                 if segment.value == (lensTarget ?? selection) {

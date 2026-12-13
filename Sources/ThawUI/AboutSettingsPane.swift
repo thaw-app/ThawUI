@@ -30,13 +30,13 @@ public struct AboutSettingsPane: View {
     private let showWhatsNew: @MainActor () -> Void
     private let showCredits: @MainActor () -> Void
 
-    private static let iconSize: CGFloat = 96
+    @ThawScaledMetric private var iconSize: CGFloat = 96
 
     /// Wide enough that Automatic updates and its three choices share one line.
-    private static let columnWidth: CGFloat = 440
+    @ThawScaledMetric private var columnWidth: CGFloat = 440
 
     /// Half the icon, so the name beside it does not outweigh it.
-    private static let nameSize: CGFloat = 48
+    private static let nameFont = ThawFont(.system(size: 48, weight: .semibold))
 
     @State private var applicationIcon = AboutSettingsPane.currentApplicationIcon()
     @State private var didCopy = false
@@ -77,7 +77,7 @@ public struct AboutSettingsPane: View {
                 actions
                 footer
             }
-            .frame(maxWidth: Self.columnWidth)
+            .frame(maxWidth: columnWidth)
             .padding(.horizontal, ThawSpacing.section)
             .padding(.vertical, 40)
             .frame(maxWidth: .infinity)
@@ -106,12 +106,12 @@ public struct AboutSettingsPane: View {
             VStack(spacing: ThawSpacing.base) {
                 HStack(spacing: ThawSpacing.inset) {
                     Text(verbatim: appName)
-                        .font(.system(size: Self.nameSize, weight: .semibold))
+                        .font(Self.nameFont)
                         .accessibilityAddTraits(.isHeader)
                     Image(nsImage: applicationIcon)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: Self.iconSize, height: Self.iconSize)
+                        .frame(width: iconSize, height: iconSize)
                         .accessibilityHidden(true)
                 }
                 Text(strings.tagline)
@@ -147,7 +147,7 @@ public struct AboutSettingsPane: View {
                     .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
             }
             .buttonStyle(.settingsGlass)
-            .controlSize(.small)
+            .thawControlSize(.small)
             .help(Text(didCopy ? strings.copied : strings.copyHelp))
             .accessibilityLabel(Text(didCopy ? strings.copied : strings.copyLabel))
         }

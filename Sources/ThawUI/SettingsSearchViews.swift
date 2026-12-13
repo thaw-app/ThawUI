@@ -199,13 +199,13 @@ public struct SettingsSearchResultRow: View {
 
                 if let section = text.section {
                     section
-                        .font(.caption)
+                        .font(ThawType.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 if let detail = text.detail {
                     detail
-                        .font(.caption)
+                        .font(ThawType.caption)
                         // .tertiary (~25% alpha) fails the text contrast floor.
                         .foregroundStyle(ThawInk.supporting)
                         .multilineTextAlignment(.leading)

@@ -11,8 +11,10 @@ import SwiftUI
 /// fill with a checkmark in the label colour, where macOS would fill it solid gold.
 public struct ThawCheckboxToggleStyle: ToggleStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @ThawScaledMetric private var side: CGFloat = 14
 
-    private static let side: CGFloat = 14
+    /// The checkmark, 9 pt in the 14 pt box at the default text size.
+    private static let checkmark = ThawFont(.system(size: 9, weight: .bold))
     private static let shape = RoundedRectangle(cornerRadius: ThawRadius.small, style: .continuous)
 
     let onValue: LocalizedStringResource
@@ -45,15 +47,15 @@ public struct ThawCheckboxToggleStyle: ToggleStyle {
     private func box(isOn: Bool) -> some View {
         if isOn {
             Image(systemName: "checkmark")
-                .font(.system(size: 9, weight: .bold))
+                .font(Self.checkmark)
                 .foregroundStyle(.primary)
-                .frame(width: Self.side, height: Self.side)
+                .frame(width: side, height: side)
                 .thawSelectedFill(true, in: Self.shape)
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
         } else {
             Self.shape
                 .strokeBorder(.secondary, lineWidth: 1)
-                .frame(width: Self.side, height: Self.side)
+                .frame(width: side, height: side)
         }
     }
 }

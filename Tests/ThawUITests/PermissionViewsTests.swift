@@ -83,7 +83,7 @@ struct PermissionViewsTests {
         permission.hasPermission = granted
         permission.isRequired = granted
         let view = VStack {
-            PermissionLabel(permission: permission, strings: Self.strings, titleFont: .headline, badgePlacement: .adjacent)
+            PermissionLabel(permission: permission, strings: Self.strings, titleFont: ThawType.heading, badgePlacement: .adjacent)
             PermissionLabel(permission: permission, strings: Self.strings, badgePlacement: .trailing)
             PermissionLabel(permission: permission, strings: Self.strings, badgePlacement: .below)
             control(permission, layout: .inline)

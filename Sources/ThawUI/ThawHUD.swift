@@ -69,7 +69,8 @@ public enum ThawHUD {
             panel.animator().alphaValue = 1
         }
 
-        let host = NSHostingView(rootView: ThawHUDCard(symbol: symbol, text: text, tint: tint).padding(rimMargin))
+        // ThawUI hosts this panel, so it reads the app's text size here; the size is measured once, below.
+        let host = NSHostingView(rootView: ThawHUDCard(symbol: symbol, text: text, tint: tint).thawTextSize().padding(rimMargin))
         // Only this function sizes the panel. A hosting view that is the panel's content view also resizes the
         // panel after each layout pass, and for some text widths the two never agree: AppKit gives up the
         // constraint pass and raises an uncaught exception. So the view is measured, then hosted inside a plain

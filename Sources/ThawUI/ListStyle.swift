@@ -9,12 +9,13 @@ import SwiftUI
 
 /// The settings sidebar's touches, for every list: the shared icon box, the selected fill and the group headings.
 /// The panel's lists keep their own glass selection. thawKeyboardList gives a list the arrow keys.
+/// The lengths are the default text size's; a row that uses them directly scales them with ThawScaledMetric.
 public enum ListStyle {
     /// The box every row's icon sits in, so the names line up whatever the icon.
     public static let iconBox: CGFloat = 18
     /// An app's or an extension's own icon is a little smaller than the box, to weigh what a symbol weighs.
     public static let imageSize: CGFloat = 16
-    public static let symbolFont = Font.system(size: 15, weight: .regular)
+    public static let symbolFont = ThawFont(.system(size: 15, weight: .regular))
     public static let rowHeight: CGFloat = 32
     public static let rowShape = RoundedRectangle(cornerRadius: ThawRadius.row, style: .continuous)
     /// How much an icon that is off fades: as much as a disabled control.
@@ -39,6 +40,8 @@ public struct ListRowIcon: View {
 
     public let source: Source
     public var isDimmed = false
+    @ThawScaledMetric private var iconBox = ListStyle.iconBox
+    @ThawScaledMetric private var imageSize = ListStyle.imageSize
 
     public var body: some View {
         Group {
@@ -48,11 +51,11 @@ public struct ListRowIcon: View {
                     .font(ListStyle.symbolFont)
                     .foregroundStyle(.secondary)
             case let .custom(icon):
-                icon.frame(width: ListStyle.imageSize, height: ListStyle.imageSize)
+                icon.frame(width: imageSize, height: imageSize)
             }
         }
         .opacity(isDimmed ? ListStyle.dimmedIconOpacity : 1)
-        .frame(width: ListStyle.iconBox, height: ListStyle.iconBox)
+        .frame(width: iconBox, height: iconBox)
     }
 }
 

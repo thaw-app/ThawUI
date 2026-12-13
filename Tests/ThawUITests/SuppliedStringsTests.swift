@@ -101,6 +101,14 @@ struct SuppliedStringsTests {
         #expect(String(localized: strings.level(125)) == "125 percent")
     }
 
+    @Test("The text size picker holds the app's words")
+    func textSizePicker() {
+        let strings = ThawTextSizeStrings(title: "Type") { $0 == .extraLarge ? "Biggest" : "Other" }
+        let picker = ThawTextSizePicker(strings: strings)
+        #expect(picker.strings.title == "Type")
+        #expect(String(localized: picker.strings.name(.extraLarge)) == "Biggest")
+    }
+
     @Test("The gradient picker holds the app's words")
     func gradientPicker() {
         let strings = ThawGradientPickerStrings(addStop: "Add", spaceStopsEvenly: "Spread", stopName: { "Stop \($0)" })
@@ -138,5 +146,7 @@ struct SuppliedStringsTests {
         #expect(SearchFieldShape.allCases.map(\.rawValue) == ["rounded", "capsule", "square"])
         #expect(UpdateChannel.allCases.map(\.rawValue) == ["stable", "beta", "alpha"])
         #expect(ThawHUDPlacement.allCases.map(\.rawValue) == ["leading", "center", "trailing"])
+        #expect(ThawTextSize.allCases.map(\.rawValue) == ["small", "default", "large", "extraLarge"])
+        #expect(ThawTextSize.defaultsKey == "AppTextSize")
     }
 }

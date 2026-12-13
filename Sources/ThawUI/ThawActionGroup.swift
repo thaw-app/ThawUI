@@ -11,6 +11,7 @@ import SwiftUI
 /// buttons .buttonStyle(.thawGrouped) so they draw flat inside the capsule.
 public struct ThawActionGroup<Content: View>: View {
     private let content: Content
+    @ThawScaledMetric private var dividerHeight: CGFloat = 16
 
     public init(@ViewBuilder content: () -> Content) {
         self.content = content()
@@ -22,7 +23,7 @@ public struct ThawActionGroup<Content: View>: View {
                 ForEach(subviews) { subview in
                     if subview.id != subviews.first?.id {
                         Divider()
-                            .frame(height: 16)
+                            .frame(height: dividerHeight)
                             .accessibilityHidden(true)
                     }
                     subview
@@ -59,6 +60,7 @@ public struct ThawGroupedButtonStyle: ButtonStyle {
         let configuration: Configuration
         @State private var isHovered = false
         @Environment(\.isEnabled) private var isEnabled
+        @ThawScaledMetric private var height = ThawGroupedButtonStyle.height
 
         var body: some View {
             let shape = Capsule(style: .continuous)
@@ -67,7 +69,7 @@ public struct ThawGroupedButtonStyle: ButtonStyle {
                 // Its own ink, as a glass button has: a Settings row draws its value side in grey.
                 .foregroundStyle(.primary)
                 .padding(.horizontal, ThawSpacing.inset)
-                .frame(minHeight: ThawGroupedButtonStyle.height)
+                .frame(minHeight: height)
                 .background {
                     if let opacity = ThawGroupedButtonStyle.fillOpacity(
                         isPressed: configuration.isPressed,

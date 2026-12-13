@@ -13,8 +13,11 @@ import Testing
 @Suite("Settings shell")
 @MainActor
 struct ThawSettingsShellTests {
-    @Test("The sidebar opens at the shared width, fixed or draggable", arguments: [nil, 250] as [CGFloat?])
-    func sidebarWidth(maxWidth: CGFloat?) async throws {
+    @Test(
+        "The sidebar opens at the shared width, fixed or draggable, and widens with the text",
+        arguments: [nil, 250] as [CGFloat?], [ThawTextSize.default, .extraLarge]
+    )
+    func sidebarWidth(maxWidth: CGFloat?, textSize: ThawTextSize) async throws {
         let probe = FrameProbe()
         let window = Self.window(
             ThawSettingsShell(title: Text(verbatim: "General"), sidebarMaxWidth: maxWidth) {
@@ -22,12 +25,13 @@ struct ThawSettingsShellTests {
             } detail: {
                 Color.clear
             }
+            .thawTextSize(textSize)
         )
         defer { window.close() }
 
         await Self.settle { probe.frame != nil }
         let frame = try #require(probe.frame)
-        #expect(frame.width == ThawSidebar<Never, EmptyView>.width)
+        #expect(frame.width == textSize.scaled(ThawSidebar<Never, EmptyView>.width))
     }
 
     @Test("The title and the subtitle reach the window")

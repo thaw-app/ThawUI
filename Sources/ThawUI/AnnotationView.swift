@@ -11,7 +11,7 @@ import SwiftUI
 public struct AnnotationView<Parent: View, Content: View, ForegroundStyle: ShapeStyle>: View {
     private let alignment: HorizontalAlignment
     private let spacing: CGFloat
-    private let font: Font?
+    private let font: ThawFont?
     private let foregroundStyle: ForegroundStyle
     private let parent: Parent
     private let content: Content
@@ -20,7 +20,7 @@ public struct AnnotationView<Parent: View, Content: View, ForegroundStyle: Shape
     public init(
         alignment: HorizontalAlignment = .leading,
         spacing: CGFloat = .annotationDefaultSpacing,
-        font: Font? = .subheadline,
+        font: ThawFont? = ThawType.sublabel,
         foregroundStyle: ForegroundStyle = ThawInk.supporting,
         @ViewBuilder parent: () -> Parent,
         @ViewBuilder content: () -> Content
@@ -37,7 +37,7 @@ public struct AnnotationView<Parent: View, Content: View, ForegroundStyle: Shape
         _ titleKey: LocalizedStringResource,
         alignment: HorizontalAlignment = .leading,
         spacing: CGFloat = .annotationDefaultSpacing,
-        font: Font? = .subheadline,
+        font: ThawFont? = ThawType.sublabel,
         foregroundStyle: ForegroundStyle = ThawInk.supporting,
         @ViewBuilder parent: () -> Parent
     ) where Content == Text {
@@ -57,7 +57,7 @@ public struct AnnotationView<Parent: View, Content: View, ForegroundStyle: Shape
     public init(
         alignment: HorizontalAlignment = .leading,
         spacing: CGFloat = .annotationDefaultSpacing,
-        font: Font? = .subheadline,
+        font: ThawFont? = ThawType.sublabel,
         foregroundStyle: ForegroundStyle = ThawInk.supporting,
         @ViewBuilder content: () -> Content
     ) where Parent == EmptyView {
@@ -78,7 +78,7 @@ public struct AnnotationView<Parent: View, Content: View, ForegroundStyle: Shape
         _ titleKey: LocalizedStringResource,
         alignment: HorizontalAlignment = .leading,
         spacing: CGFloat = .annotationDefaultSpacing,
-        font: Font? = .subheadline,
+        font: ThawFont? = ThawType.sublabel,
         foregroundStyle: ForegroundStyle = ThawInk.supporting
     ) where Parent == EmptyView, Content == Text {
         self.init(
@@ -99,7 +99,7 @@ public struct AnnotationView<Parent: View, Content: View, ForegroundStyle: Shape
             parent
             if descriptionsVisible {
                 content
-                    .font(font)
+                    .font(optional: font)
                     .foregroundStyle(foregroundStyle)
             }
         }
@@ -116,7 +116,7 @@ private struct DeferredAnnotation<Parent: View, ForegroundStyle: ShapeStyle>: Vi
     let moreLabel: LocalizedStringResource
     let alignment: HorizontalAlignment
     let spacing: CGFloat
-    let font: Font?
+    let font: ThawFont?
     let foregroundStyle: ForegroundStyle
     let parent: Parent
 
@@ -131,7 +131,7 @@ private struct DeferredAnnotation<Parent: View, ForegroundStyle: ShapeStyle>: Vi
                     Text(summary)
                     moreButton
                 }
-                .font(font)
+                .font(optional: font)
                 .foregroundStyle(foregroundStyle)
             }
         }
@@ -166,7 +166,7 @@ extension View {
     public func annotation(
         alignment: HorizontalAlignment = .leading,
         spacing: CGFloat = .annotationDefaultSpacing,
-        font: Font? = .subheadline,
+        font: ThawFont? = ThawType.sublabel,
         foregroundStyle: some ShapeStyle = ThawInk.supporting,
         @ViewBuilder content: () -> some View
     ) -> some View {
@@ -188,7 +188,7 @@ extension View {
         _ titleKey: LocalizedStringResource,
         alignment: HorizontalAlignment = .leading,
         spacing: CGFloat = .annotationDefaultSpacing,
-        font: Font? = .subheadline,
+        font: ThawFont? = ThawType.sublabel,
         foregroundStyle: some ShapeStyle = ThawInk.supporting
     ) -> some View {
         AnnotationView(
@@ -212,7 +212,7 @@ extension View {
         moreLabel: LocalizedStringResource,
         alignment: HorizontalAlignment = .leading,
         spacing: CGFloat = .annotationDefaultSpacing,
-        font: Font? = .subheadline,
+        font: ThawFont? = ThawType.sublabel,
         foregroundStyle: some ShapeStyle = ThawInk.supporting
     ) -> some View {
         DeferredAnnotation(

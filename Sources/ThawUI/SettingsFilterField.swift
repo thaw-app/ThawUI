@@ -15,6 +15,7 @@ public struct SettingsFilterField: View {
     @Binding public var text: String
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ThawScaledMetric private var height: CGFloat = 36
 
     public init(
         prompt: LocalizedStringResource,
@@ -50,7 +51,7 @@ public struct SettingsFilterField: View {
             }
         }
         .padding(.horizontal, ThawSpacing.inset)
-        .frame(height: 36)
+        .frame(height: height)
         .background(.quaternary.opacity(0.6), in: Self.shape)
         // The focused-field border the panel's search field draws.
         .overlay(Self.shape.strokeBorder(.tint, lineWidth: 1).opacity(isFocused ? 1 : 0))

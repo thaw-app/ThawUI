@@ -63,7 +63,7 @@ public struct UpdateConsentSheet: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.gutter) {
             Text(strings.title)
-                .font(.title2.bold())
+                .font(ThawFont(.title2.bold()))
 
             Text(strings.message)
                 .fixedSize(horizontal: false, vertical: true)

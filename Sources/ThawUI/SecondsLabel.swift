@@ -16,7 +16,7 @@ public struct SecondsLabel: View {
 
     /// Formatted as a duration measurement, so each language gets its own
     /// unit word and plural ("1 second", "2.5 seconds").
-    public var body: Text {
+    public var body: some View {
         Text(
             Measurement(value: value, unit: UnitDuration.seconds)
                 .formatted(.measurement(width: .wide, numberFormatStyle: .number.precision(.fractionLength(0 ... 1))))

@@ -195,14 +195,10 @@ private struct ThawSidebarPageRow<Icon: View>: View {
     let select: () -> Void
 
     /// The box the icons share, so the names line up.
-    private static var iconBox: CGFloat {
-        18
-    }
+    @ThawScaledMetric private var iconBox: CGFloat = 18
 
     /// System Settings' sidebar rows.
-    private static var height: CGFloat {
-        28
-    }
+    @ThawScaledMetric private var height: CGFloat = 28
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: ThawRadius.row, style: .continuous)
@@ -220,10 +216,10 @@ private struct ThawSidebarPageRow<Icon: View>: View {
                     .font(ThawType.sidebarSymbol.weight(.regular))
                     .foregroundStyle(colors.icon)
                     .opacity(isDimmed ? ThawInk.disabledOpacity : 1)
-                    .frame(width: Self.iconBox, height: Self.iconBox)
+                    .frame(width: iconBox, height: iconBox)
             }
             .padding(.horizontal, ThawSpacing.row)
-            .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
             .modifier(SelectionFill(selection: colors.selection, isSelected: isSelected, shape: shape))
             .contentShape(shape)
         }

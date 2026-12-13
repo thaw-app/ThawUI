@@ -77,6 +77,9 @@ public struct HotkeyRecorder<Label: View>: View {
 
     @State private var capture = KeyCapture()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Wider with larger text. The height stays a regular button's: a taller control in a form row leaves
+    /// its label at the top, and the text still fits at extra large.
+    @ThawScaledMetric private var minWidth: CGFloat = 132
 
     /// A nil key combination shows the control as empty. A nil width lets it grow from a minimum of 132; set one for a
     /// narrow row or recorders that must line up. onRecordingChange gets true when a recording starts, false when it ends.
@@ -135,7 +138,7 @@ public struct HotkeyRecorder<Label: View>: View {
         if let width {
             content.frame(width: width, height: height)
         } else {
-            content.frame(minWidth: 132, idealWidth: 132, minHeight: height, idealHeight: height)
+            content.frame(minWidth: minWidth, idealWidth: minWidth, minHeight: height, idealHeight: height)
         }
     }
 

@@ -33,6 +33,8 @@ struct ThawTogglePillStyle: ToggleStyle {
     static let sizing = ThawCapsuleSegments<Int>.Sizing.fitted(showsTitles: true)
     /// The whole capsule stands 24 pt tall, the height of the system's tabs picker beside it.
     static let segmentHeight: CGFloat = 24 - 2 * sizing.inset
+    @ThawScaledMetric private var segmentHeight = Self.segmentHeight
+    @ThawScaledMetric private var minWidth = Self.sizing.minWidth ?? 0
 
     func makeBody(configuration: Configuration) -> some View {
         let isOn = configuration.isOn
@@ -46,7 +48,7 @@ struct ThawTogglePillStyle: ToggleStyle {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .padding(.horizontal, Self.sizing.horizontalPadding)
-                .frame(minWidth: Self.sizing.minWidth, minHeight: Self.segmentHeight)
+                .frame(minWidth: minWidth, minHeight: segmentHeight)
                 .thawSelectedFill(isOn, in: shape)
                 .contentShape(shape)
         }

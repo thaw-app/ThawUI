@@ -68,14 +68,15 @@ public struct PermissionLabel: View {
     private let strings: PermissionStrings
 
     /// The title's font, or nil to inherit from the surrounding view.
-    private let titleFont: Font?
+    private let titleFont: ThawFont?
 
     private let badgePlacement: BadgePlacement
+    @ThawScaledMetric private var iconBox = ListStyle.iconBox
 
     public init(
         permission: any PermissionPresentable,
         strings: PermissionStrings,
-        titleFont: Font? = nil,
+        titleFont: ThawFont? = nil,
         badgePlacement: BadgePlacement = .adjacent
     ) {
         self.permission = permission
@@ -90,7 +91,7 @@ public struct PermissionLabel: View {
             Image(systemName: permission.iconName)
                 .font(ListStyle.symbolFont)
                 .foregroundStyle(permission.iconColor)
-                .frame(width: ListStyle.iconBox, height: ListStyle.iconBox)
+                .frame(width: iconBox, height: iconBox)
 
             if badgePlacement == .below {
                 VStack(alignment: .leading, spacing: ThawSpacing.tight) {
@@ -111,7 +112,7 @@ public struct PermissionLabel: View {
 
     private var title: some View {
         permission.titleText
-            .font(titleFont)
+            .font(optional: titleFont)
     }
 
     @ViewBuilder
@@ -138,6 +139,7 @@ public struct PermissionStatusControl: View {
     private let permission: any PermissionPresentable
     private let strings: PermissionStrings
     private let layout: Layout
+    @ThawScaledMetric private var filledHeight: CGFloat = 30
 
     public init(
         permission: any PermissionPresentable,
@@ -176,7 +178,7 @@ public struct PermissionStatusControl: View {
                 .font(ThawType.detail.weight(granted ? .medium : .semibold))
                 .foregroundStyle(granted ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
                 .frame(maxWidth: .infinity)
-                .frame(height: 30)
+                .frame(height: filledHeight)
             }
             .buttonStyle(.glass)
             .allowsHitTesting(!granted)

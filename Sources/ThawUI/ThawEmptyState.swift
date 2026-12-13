@@ -53,7 +53,7 @@ public struct ThawEmptyState: View {
 
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
-                    .controlSize(.small)
+                    .thawControlSize(.small)
                     .padding(.top, ThawSpacing.tight)
             }
         }
@@ -69,7 +69,7 @@ public struct ThawEmptyState: View {
     private var symbol: some View {
         if isLoading {
             ProgressView()
-                .controlSize(.regular)
+                .thawControlSize(.regular)
         } else {
             Image(systemName: systemImage)
                 .font(ThawType.symbolLarge.weight(.light))

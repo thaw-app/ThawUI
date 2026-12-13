@@ -93,22 +93,26 @@ public struct SearchQueryField<Accessory: View>: View {
         .onChange(of: focusToken) { isFocused = true }
     }
 
+    private static var queryFont: ThawFont {
+        ThawFont(.title2)
+    }
+
     private var row: some View {
         HStack(spacing: ThawSpacing.row) {
             // Sized by the field's own text style, so it scales with the query.
             Image(systemName: "magnifyingglass")
-                .font(.title2)
+                .font(Self.queryFont)
                 .foregroundStyle(.secondary)
             TextField(text: $text, prompt: Text(prompt)) { Text(prompt) }
                 .labelsHidden()
                 .textFieldStyle(.plain)
-                .font(.title2)
+                .font(Self.queryFont)
                 .autocorrectionDisabled(true)
                 .writingToolsBehavior(.disabled)
                 .focused($isFocused)
             Spacer(minLength: 0)
             if isLoading {
-                ProgressView().controlSize(.small)
+                ProgressView().thawControlSize(.small)
             }
             accessory
         }
@@ -134,6 +138,9 @@ public struct PaletteRow<Icon: View, Trailing: View>: View {
     public var matched: [Int] = []
     @ViewBuilder public var icon: Icon
     @ViewBuilder public var trailing: Trailing
+    @Environment(\.thawTextSize) private var textSize
+    @ThawScaledMetric private var iconBox = PanelRow.iconBox
+    @ThawScaledMetric private var height = PanelRow.height
 
     public init(
         title: String,
@@ -155,14 +162,14 @@ public struct PaletteRow<Icon: View, Trailing: View>: View {
         var styled = AttributedString(title)
         for offset in matched where offset < styled.characters.count {
             let start = styled.characters.index(styled.startIndex, offsetBy: offset)
-            styled[start ..< styled.characters.index(after: start)].font = ThawType.body.weight(.semibold)
+            styled[start ..< styled.characters.index(after: start)].font = ThawType.body.weight(.semibold).resolved(textSize)
         }
         return styled
     }
 
     public var body: some View {
         HStack(spacing: PanelRow.iconSpacing) {
-            icon.frame(width: PanelRow.iconBox, height: PanelRow.iconBox)
+            icon.frame(width: iconBox, height: iconBox)
             VStack(alignment: .leading, spacing: 1) {
                 Text(styledTitle).font(ThawType.body).lineLimit(1)
                 if let subtitle {
@@ -173,7 +180,7 @@ public struct PaletteRow<Icon: View, Trailing: View>: View {
             trailing
         }
         .padding(.horizontal, PanelRow.inset)
-        .frame(minHeight: PanelRow.height)
+        .frame(minHeight: height)
         .modifier(SearchRowBackground(selected: selected))
     }
 }
@@ -223,9 +230,10 @@ extension EnvironmentValues {
 public struct KeyCapView: View {
     private let text: String?
     private let systemImage: String?
-    private let font: Font?
+    private let font: ThawFont?
+    @ThawScaledMetric private var symbolSide: CGFloat = 11
 
-    public init(text: String, font: Font? = nil) {
+    public init(text: String, font: ThawFont? = nil) {
         self.text = text
         systemImage = nil
         self.font = font
@@ -241,14 +249,14 @@ public struct KeyCapView: View {
         Group {
             if let text {
                 Text(verbatim: text)
-                    .font(font)
+                    .font(optional: font)
                     .padding(.horizontal, ThawSpacing.tight)
                     .padding(.vertical, ThawSpacing.hairline)
             } else if let systemImage {
                 Image(systemName: systemImage)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 11, height: 11)
+                    .frame(width: symbolSide, height: symbolSide)
                     .bold()
                     .padding(.horizontal, ThawSpacing.compact)
                     .padding(.vertical, ThawSpacing.tight)
@@ -301,11 +309,12 @@ public struct SearchPanelButtonStyle: ButtonStyle {
     private struct SearchPanelButton: View {
         let configuration: Configuration
         @Environment(\.isEnabled) private var isEnabled
+        @ThawScaledMetric private var side: CGFloat = 22
 
         var body: some View {
             configuration.label
-                .frame(height: 22)
-                .frame(minWidth: 22)
+                .frame(height: side)
+                .frame(minWidth: side)
                 .padding(ThawSpacing.capsuleInset)
                 .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1.0) : ThawInk.disabledOpacity)
                 .thawAnimation(ThawMotion.instant, value: configuration.isPressed, reduced: .fade)

@@ -98,10 +98,13 @@ public struct ThawSection<Header: View, Content: View, Footer: View>: View {
         }
     }
 
+    /// The grouped form's own fonts, spelled out: the form only uses them while the window sets no font,
+    /// and thawTextSize() sets one.
     @ViewBuilder
     private var headerView: some View {
         if Header.self != EmptyView.self {
             header
+                .font(ThawType.heading)
                 .accessibilityAddTraits(.isHeader)
         }
     }
@@ -110,6 +113,7 @@ public struct ThawSection<Header: View, Content: View, Footer: View>: View {
     private var footerView: some View {
         if Footer.self != EmptyView.self {
             footer
+                .font(ThawType.sublabel)
         }
     }
 }

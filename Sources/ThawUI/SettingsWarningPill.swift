@@ -64,22 +64,22 @@ public struct SettingsWarningPill: View {
                 // (yellow, orange), and the tint itself carries the meaning.
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(tint)
-                .font(.title2)
+                .font(ThawFont(.title2))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
                 if let title {
                     Text(title)
-                        .font(.callout.weight(.semibold))
+                        .font(ThawType.detail.weight(.semibold))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(message)
-                        .font(.caption)
+                        .font(ThawType.caption)
                         .foregroundStyle(ThawInk.supporting)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text(message)
-                        .font(.callout.weight(.medium))
+                        .font(ThawType.detail.weight(.medium))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -91,15 +91,15 @@ public struct SettingsWarningPill: View {
                     if let actionTitle, let action {
                         Button(actionTitle, action: action)
                             .buttonStyle(.thawProminent(tint: tint))
-                            .controlSize(.small)
+                            .thawControlSize(.small)
                     }
 
                     if let secondaryActionTitle, let secondaryAction {
                         Button(secondaryActionTitle, action: secondaryAction)
                             .buttonStyle(.thawLink)
-                            .font(.caption.weight(.medium))
+                            .font(ThawType.caption.weight(.medium))
                             .foregroundStyle(tint)
-                            .controlSize(.small)
+                            .thawControlSize(.small)
                     }
                 }
                 .fixedSize()

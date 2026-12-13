@@ -52,6 +52,7 @@ public nonisolated struct PermissionListStrings: Sendable {
 public struct PermissionList<Permission: PermissionRowPresentable & Identifiable>: View {
     private let permissions: [Permission]
     private let strings: PermissionListStrings
+    @ThawScaledMetric private var iconColumn = PermissionRow<Permission>.iconColumn
 
     public init(permissions: [Permission], strings: PermissionListStrings) {
         self.permissions = permissions
@@ -63,7 +64,7 @@ public struct PermissionList<Permission: PermissionRowPresentable & Identifiable
             ForEach(Array(permissions.enumerated()), id: \.element.id) { index, permission in
                 if index > 0 {
                     Divider()
-                        .padding(.leading, ThawSpacing.inset + 24 + ThawSpacing.inset)
+                        .padding(.leading, ThawSpacing.inset + iconColumn + ThawSpacing.inset)
                 }
                 PermissionRow(permission: permission, strings: strings)
             }
@@ -81,6 +82,12 @@ public struct PermissionRow<Permission: PermissionRowPresentable>: View {
 
     /// True once the permission is granted while this row is on screen, so the mark bounces only then.
     @State private var grantedWhileShown = false
+    @ThawScaledMetric private var iconColumn = Self.iconColumn
+
+    /// The width the permissions' icons share at the default text size.
+    static var iconColumn: CGFloat {
+        24
+    }
 
     public init(permission: Permission, strings: PermissionListStrings) {
         self.permission = permission
@@ -92,7 +99,7 @@ public struct PermissionRow<Permission: PermissionRowPresentable>: View {
             Image(systemName: permission.iconName)
                 .font(ThawType.sidebarSymbol)
                 .foregroundStyle(permission.iconColor)
-                .frame(width: 24)
+                .frame(width: iconColumn)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
@@ -107,7 +114,7 @@ public struct PermissionRow<Permission: PermissionRowPresentable>: View {
 
             if permission.waitsAfterDecline {
                 ProgressView()
-                    .controlSize(.small)
+                    .thawControlSize(.small)
                     .accessibilityLabel(Text(strings.waitingForAccess))
                     .transition(.opacity)
             }
@@ -146,7 +153,7 @@ public struct PermissionRow<Permission: PermissionRowPresentable>: View {
                 if waiting {
                     HStack(spacing: ThawSpacing.compact) {
                         ProgressView()
-                            .controlSize(.small)
+                            .thawControlSize(.small)
                         Text(strings.waiting)
                             .font(ThawType.caption)
                             .foregroundStyle(.secondary)

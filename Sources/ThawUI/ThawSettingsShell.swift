@@ -16,6 +16,7 @@ public struct ThawSettingsShell<Sidebar: View, Detail: View, Toolbar: ToolbarCon
     private let sidebar: Sidebar
     private let detail: Detail
     private let toolbar: Toolbar?
+    @Environment(\.thawTextSize) private var textSize
 
     public init(
         title: Text,
@@ -43,11 +44,12 @@ public struct ThawSettingsShell<Sidebar: View, Detail: View, Toolbar: ToolbarCon
         }
     }
 
+    /// Wider with larger text, so the pages' names still fit.
     @ViewBuilder
     private var sidebarColumn: some View {
-        let width = ThawSidebar<Never, EmptyView>.width
+        let width = textSize.scaled(ThawSidebar<Never, EmptyView>.width)
         if let sidebarMaxWidth {
-            sidebar.navigationSplitViewColumnWidth(min: width, ideal: width, max: sidebarMaxWidth)
+            sidebar.navigationSplitViewColumnWidth(min: width, ideal: width, max: max(textSize.scaled(sidebarMaxWidth), width))
         } else {
             sidebar.navigationSplitViewColumnWidth(width)
         }

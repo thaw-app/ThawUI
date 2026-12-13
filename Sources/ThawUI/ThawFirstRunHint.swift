@@ -72,7 +72,7 @@ public struct ThawFirstRunHint: View {
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
                     .buttonStyle(.glass)
-                    .controlSize(.small)
+                    .thawControlSize(.small)
             }
 
             Button(action: onDismiss) {

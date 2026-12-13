@@ -20,7 +20,7 @@ struct ThawTabSegments<Value: Hashable>: View {
         // Chosen here: a branch inside a segment's label leaks the picker's selection binding each time it closes.
         if sizing == .filling {
             ThawFillingTabs(selection: $selection, segments: segments)
-                .controlSize(.large)
+                .thawControlSize(.large)
         } else if sizing.showsTitles {
             picker.labelStyle(.titleAndIcon)
         } else {
@@ -47,7 +47,7 @@ struct ThawTabSegments<Value: Hashable>: View {
         }
         .pickerStyle(.tabs)
         .labelsHidden()
-        .controlSize(.regular)
+        .thawControlSize(.regular)
         .fixedSize()
     }
 }
