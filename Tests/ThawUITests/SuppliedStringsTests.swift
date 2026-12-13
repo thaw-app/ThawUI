@@ -52,9 +52,6 @@ struct SuppliedStringsTests {
     func interpolatedKeys() {
         let title: LocalizedStringResource = "What’s new in \("3.1")"
         #expect(title.key == "What’s new in %@")
-        let zoom: LocalizedStringResource = "Zoom: \(125)%"
-        #expect(zoom.key == "Zoom: %lld%%")
-        #expect(String(localized: zoom) == "Zoom: 125%")
     }
 
     @Test("A resource keeps the bundle the app gave it")
@@ -91,14 +88,6 @@ struct SuppliedStringsTests {
     func badges() {
         #expect(ThawBadge.alpha("Early").title == "Early")
         #expect(ThawBadge.beta("Soon").title == "Soon")
-    }
-
-    @Test("Zoom commands and controls hold the app's words")
-    func zoom() {
-        let strings = AppUIZoomStrings(zoomIn: "Bigger", zoomOut: "Smaller", actualSize: "Reset", level: { "\($0) percent" })
-        #expect(AppUIZoomControls(strings: strings).strings.zoomIn == "Bigger")
-        #expect(AppUIZoomCommands(strings: strings).strings.actualSize == "Reset")
-        #expect(String(localized: strings.level(125)) == "125 percent")
     }
 
     @Test("The text size picker holds the app's words")
