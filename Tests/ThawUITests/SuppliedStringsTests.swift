@@ -48,6 +48,13 @@ struct SuppliedStringsTests {
         #expect(String(localized: view.strings.calloutName(.tip)) == "Hint")
     }
 
+    @Test("Only the init given a release header draws one")
+    func releaseHeader() {
+        #expect(WhatsNewView(info: Self.info, strings: Self.whatsNew).releaseHeader == nil)
+        let view = WhatsNewView(info: Self.info, strings: Self.whatsNew) { version in Text(verbatim: version) }
+        #expect(view.releaseHeader != nil)
+    }
+
     @Test("A resource keeps the catalog key the old string key used")
     func interpolatedKeys() {
         let title: LocalizedStringResource = "What’s new in \("3.1")"

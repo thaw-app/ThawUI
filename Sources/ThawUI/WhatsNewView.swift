@@ -63,6 +63,7 @@ public struct WhatsNewView: View {
     private let info: ThawAppInfo
     private let allowFetch: Bool
     private let pendingUpdateVersion: String?
+    private(set) var releaseHeader: ((String) -> AnyView)?
     let strings: WhatsNewStrings
 
     public init(
@@ -75,6 +76,7 @@ public struct WhatsNewView: View {
         self.strings = strings
         self.allowFetch = allowFetch
         self.pendingUpdateVersion = pendingUpdateVersion
+        releaseHeader = nil
         _channel = State(initialValue: UpdateChannel(version: info.version))
     }
 
@@ -115,6 +117,7 @@ public struct WhatsNewView: View {
             } else if !releases.isEmpty {
                 VStack(alignment: .leading, spacing: 28) {
                     if let release = selectedRelease {
+                        releaseHeader?(release.version)
                         updateNotice(for: release)
                         sourceNotice
                         releaseBody(release)
@@ -341,6 +344,21 @@ public struct WhatsNewView: View {
             return nil
         }
         return NSImage(contentsOf: resource)
+    }
+}
+
+public extension WhatsNewView {
+    /// Puts releaseHeader's view above a release's notes, such as an announcement for that version. It gets the
+    /// release's version and draws nothing when it has nothing for it.
+    init(
+        info: ThawAppInfo,
+        strings: WhatsNewStrings,
+        allowFetch: Bool = true,
+        pendingUpdateVersion: String? = nil,
+        @ViewBuilder releaseHeader: @escaping (_ version: String) -> some View
+    ) {
+        self.init(info: info, strings: strings, allowFetch: allowFetch, pendingUpdateVersion: pendingUpdateVersion)
+        self.releaseHeader = { AnyView(releaseHeader($0)) }
     }
 }
 
