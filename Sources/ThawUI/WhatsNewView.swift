@@ -88,7 +88,12 @@ public struct WhatsNewView: View {
 
     private var channelReleases: [ChangelogDocument.Release] {
         guard info.showsChannels else { return releases }
-        return releases.filter { UpdateChannel(version: $0.version) == channel }
+        return Self.releases(releases, on: channel)
+    }
+
+    /// The releases a channel installs, so Alpha and Beta also list the stable releases they get.
+    static func releases(_ releases: [ChangelogDocument.Release], on channel: UpdateChannel) -> [ChangelogDocument.Release] {
+        releases.filter { channel.offers(UpdateChannel(version: $0.version)) }
     }
 
     private var selectedRelease: ChangelogDocument.Release? {

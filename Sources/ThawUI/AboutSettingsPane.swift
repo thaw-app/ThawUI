@@ -241,6 +241,16 @@ public struct AboutSettingsPane: View {
             updateRow(strings.updateChannel) {
                 ThawPillPicker(strings.updateChannel, selection: updates.channel, values: updates.channels, title: strings.channelName)
             }
+            if let note = strings.staysOnNote(runningVersion: version.version, chosen: updates.model.updateChannel) {
+                updateRow(note, isSecondary: true) {
+                    if updates.model.updateChannel == .stable, let url = updates.stableReleaseURL, let title = strings.downloadStable {
+                        Button(title) {
+                            openURL(url)
+                        }
+                        .buttonStyle(.settingsGlass)
+                    }
+                }
+            }
             rowSeparator
             updateRow(strings.automaticUpdates) {
                 ThawPillPicker(

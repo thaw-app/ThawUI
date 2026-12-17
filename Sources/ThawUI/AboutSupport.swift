@@ -67,6 +67,11 @@ public nonisolated struct AboutUpdateStrings: Sendable {
     public var automaticUpdatesName: @Sendable (AutomaticUpdates) -> LocalizedStringResource
     /// The name in a pill, where the full one doesn't fit.
     public var automaticUpdatesShortName: @Sendable (AutomaticUpdates) -> LocalizedStringResource
+    /// That the running build stays until the chosen channel has a newer one, since updates never
+    /// install an older build. Nil leaves it unsaid.
+    public var staysOn: (@Sendable (_ version: String, _ channel: String) -> LocalizedStringResource)?
+    /// The button that opens the latest stable release, for going back to Stable now.
+    public var downloadStable: LocalizedStringResource?
 
     public init(
         updateChannel: LocalizedStringResource,
@@ -76,7 +81,9 @@ public nonisolated struct AboutUpdateStrings: Sendable {
         lastChecked: @escaping @Sendable (_ formattedDate: String) -> LocalizedStringResource,
         channelName: @escaping @Sendable (UpdateChannel) -> LocalizedStringResource,
         automaticUpdatesName: @escaping @Sendable (AutomaticUpdates) -> LocalizedStringResource,
-        automaticUpdatesShortName: @escaping @Sendable (AutomaticUpdates) -> LocalizedStringResource
+        automaticUpdatesShortName: @escaping @Sendable (AutomaticUpdates) -> LocalizedStringResource,
+        staysOn: (@Sendable (_ version: String, _ channel: String) -> LocalizedStringResource)? = nil,
+        downloadStable: LocalizedStringResource? = nil
     ) {
         self.updateChannel = updateChannel
         self.automaticUpdates = automaticUpdates
@@ -86,6 +93,15 @@ public nonisolated struct AboutUpdateStrings: Sendable {
         self.channelName = channelName
         self.automaticUpdatesName = automaticUpdatesName
         self.automaticUpdatesShortName = automaticUpdatesShortName
+        self.staysOn = staysOn
+        self.downloadStable = downloadStable
+    }
+
+    /// Why picking a channel changes nothing yet: the running build is from a channel the chosen one
+    /// doesn't install, such as a beta with Stable chosen.
+    func staysOnNote(runningVersion: String, chosen: UpdateChannel) -> LocalizedStringResource? {
+        guard let staysOn, !chosen.offers(UpdateChannel(version: runningVersion)) else { return nil }
+        return staysOn(runningVersion, String(localized: channelName(chosen)))
     }
 
     /// When updates were last checked, or plainly that they have not been.
@@ -191,15 +207,19 @@ public struct AboutUpdateControls {
     let model: any AboutUpdatesModel
     let channels: [UpdateChannel]
     let strings: AboutUpdateStrings
+    /// The latest stable release's page, offered when Stable is chosen on a newer build.
+    let stableReleaseURL: URL?
 
     public init(
         model: any AboutUpdatesModel,
         channels: [UpdateChannel],
-        strings: AboutUpdateStrings
+        strings: AboutUpdateStrings,
+        stableReleaseURL: URL? = nil
     ) {
         self.model = model
         self.channels = channels
         self.strings = strings
+        self.stableReleaseURL = stableReleaseURL
     }
 
     @MainActor
