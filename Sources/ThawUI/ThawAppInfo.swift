@@ -72,4 +72,10 @@ public nonisolated enum UpdateChannel: String, CaseIterable, Identifiable, Senda
             ["alpha", "beta"]
         }
     }
+
+    /// Whether this channel installs another channel's builds: Alpha takes every build, Beta takes
+    /// betas and stable releases, and Stable only stable releases.
+    public func offers(_ channel: UpdateChannel) -> Bool {
+        channel.allowedSparkleChannels.isSubset(of: allowedSparkleChannels)
+    }
 }

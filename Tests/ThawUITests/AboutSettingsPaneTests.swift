@@ -61,6 +61,7 @@ struct AboutSettingsPaneTests {
     private static let version = AboutVersionDetails(version: "3.0", build: "42", commit: "abc123", report: "App 3.0 (42)\nCommit: abc123")
 
     private func pane(
+        version: AboutVersionDetails = Self.version,
         links: AboutLinks = AboutLinks(sourceCode: url, reportBug: url, support: url),
         moreMenu: [[AboutMenuItem]] = [],
         updates: AboutUpdateControls? = nil
@@ -68,7 +69,7 @@ struct AboutSettingsPaneTests {
         OffscreenRender(
             AboutSettingsPane(
                 appName: "App",
-                version: Self.version,
+                version: version,
                 links: links,
                 moreMenu: moreMenu,
                 updates: updates,
@@ -174,6 +175,19 @@ struct AboutSettingsPaneTests {
         let two = try await drawnPixels(pane(updates: controls(model, channels: [.stable, .beta])))
         let one = try await drawnPixels(pane(updates: controls(model, channels: [.beta])))
         #expect(two != one)
+    }
+
+    @Test("Stable chosen on a beta build says the beta stays, with a way back")
+    func staysOnBeta() async throws {
+        let model = FakeUpdates()
+        model.updateChannel = .stable
+        var strings = Self.updateStrings
+        strings.staysOn = { version, channel in "Stays on \(version) until \(channel)" }
+        strings.downloadStable = "Download"
+        let beta = AboutVersionDetails(version: "3.0.2-beta", build: "134", commit: "abc123", report: "")
+        let unsaid = try await drawnPixels(pane(version: beta, updates: controls(model)))
+        let said = AboutUpdateControls(model: model, channels: UpdateChannel.selectable, strings: strings, stableReleaseURL: Self.url)
+        #expect(try await drawnPixels(pane(version: beta, updates: said)) != unsaid)
     }
 
     // MARK: Links

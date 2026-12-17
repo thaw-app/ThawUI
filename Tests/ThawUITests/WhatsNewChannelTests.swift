@@ -22,28 +22,27 @@ struct WhatsNewChannelTests {
         #expect(UpdateChannel(version: version) == channel)
     }
 
-    @Test("Each channel keeps its own releases in file order")
+    @Test("Each channel lists the releases it installs, in file order")
     @MainActor
     func splitsReleases() {
         let document = ChangelogDocument.parse("""
-        ## [3.0.0-alpha.11] - 2026-10-19
+        ## [3.0.1] - 2026-12-15
 
-        - Alpha.
+        - Stable.
 
-        ## [3.0.0-beta.3] - 2026-10-19
+        ## [3.0.0-rc.2] - 2026-12-05
 
         - Beta.
 
-        ## [3.0.0-alpha.10] - 2026-10-18
+        ## [3.0.0-alpha.17] - 2026-12-02
 
-        - Older alpha.
+        - Alpha.
         """)
         let releases = ChangelogDocument.displayReleases(in: document)
-        let alpha = releases.filter { UpdateChannel(version: $0.version) == .alpha }.map(\.version)
-        let beta = releases.filter { UpdateChannel(version: $0.version) == .beta }.map(\.version)
-        #expect(alpha == ["3.0.0-alpha.11", "3.0.0-alpha.10"])
-        #expect(beta == ["3.0.0-beta.3"])
-        #expect(!releases.contains { UpdateChannel(version: $0.version) == .stable })
+        let versions = { (channel: UpdateChannel) in WhatsNewView.releases(releases, on: channel).map(\.version) }
+        #expect(versions(.alpha) == ["3.0.1", "3.0.0-rc.2", "3.0.0-alpha.17"])
+        #expect(versions(.beta) == ["3.0.1", "3.0.0-rc.2"])
+        #expect(versions(.stable) == ["3.0.1"])
     }
 
     @Test("The page opens on the installed version, not a newer release", arguments: [
