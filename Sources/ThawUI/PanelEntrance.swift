@@ -71,8 +71,7 @@ public enum PanelEntrance {
     /// Orders the panel out at once, ending any entrance still playing so the next open starts clean.
     public static func dismiss(_ panel: NSWindow) {
         panel.contentView?.layer?.removeAnimation(forKey: animationKey)
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0
+        ThawMotion.withoutAnimation {
             panel.animator().alphaValue = 1
         }
         panel.orderOut(nil)
