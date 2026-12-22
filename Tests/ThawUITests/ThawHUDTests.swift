@@ -116,6 +116,17 @@ struct ThawHUDTests {
         #expect(hudPanels().filter { !before.contains(ObjectIdentifier($0)) }.isEmpty, "dismissing twice is harmless")
     }
 
+    @Test("The panel holds what the capsule needs once it is on screen", arguments: ["Items shown", "Items hidden again", "Moved Wi-Fi to Hidden"])
+    func fitsItsText(text: String) throws {
+        let screen = try #require(NSScreen.screens.first)
+        ThawHUD.dismiss()
+        defer { ThawHUD.dismiss() }
+        ThawHUD.show(symbol: "eye", text: LocalizedStringResource(stringLiteral: text), on: screen)
+        let panel = try #require(hudPanels().first)
+        let host = try #require(panel.contentView?.subviews.first)
+        #expect(panel.frame.width >= host.fittingSize.width)
+    }
+
     @Test("Text alone shows a capsule, and a line wider than the screen stays inside it")
     func symbolIsOptionalAndWidthCapped() throws {
         let screen = try #require(NSScreen.screens.first)

@@ -74,7 +74,11 @@ public enum ThawHUD {
         // panel after each layout pass, and for some text widths the two never agree: AppKit gives up the
         // constraint pass and raises an uncaught exception. So the view is measured, then hosted inside a plain
         // view that fills the panel, where it sizes nothing.
-        let fitted = host.fittingSize
+        // At the screen's scale: a view outside a window rounds to whole points, which can come out a point short of what
+        // the capsule needs on screen and truncate its text.
+        let measured = ThawHUDCard(symbol: symbol, text: text, tint: tint).padding(rimMargin)
+            .environment(\.displayScale, screen.backingScaleFactor)
+        let fitted = NSHostingView(rootView: measured).fittingSize
         let container = NSView(frame: CGRect(origin: .zero, size: fitted))
         host.frame = container.bounds
         host.autoresizingMask = [.width, .height]
