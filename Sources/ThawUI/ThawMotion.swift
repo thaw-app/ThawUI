@@ -23,6 +23,12 @@ public enum ThawMotion {
     public static let settle: Animation = .smooth(duration: 0.3)
     /// A segmented choice's selection sliding to the clicked segment, with a slight bounce.
     public static let selection: Animation = .spring(response: 0.3, dampingFraction: 0.78)
+    /// A small piece coming in, such as a key cap. No bounce, so a row of them doesn't jitter.
+    public static let arrive: Animation = .smooth(duration: 0.16)
+    /// A small piece leaving, quicker than it came so the next thing isn't kept waiting.
+    public static let leave: Animation = .easeIn(duration: 0.08)
+    /// A key cap going down, faster than any other feedback, like a real key.
+    public static let keyPress: Animation = .easeOut(duration: 0.05)
     /// Decoration easing in once, such as the search field's beam.
     public static let reveal: Animation = .easeOut(duration: 0.6)
     /// What a fade becomes under Reduce Motion: short, with nothing moving.

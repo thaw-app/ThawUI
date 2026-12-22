@@ -72,6 +72,8 @@ public struct HotkeyRecorder<Label: View>: View {
     @Binding private var keyCombination: KeyCombination?
     let strings: HotkeyRecorderStrings
     private let width: CGFloat?
+    private let note: LocalizedStringResource?
+    private let reservedWarning: HotkeyReservedWarning
     private let onRecordingChange: (Bool) -> Void
     private let label: Label
 
@@ -82,11 +84,14 @@ public struct HotkeyRecorder<Label: View>: View {
     @Environment(\.thawTextSize) private var textSize
 
     /// A nil key combination shows the control as empty. A nil width lets it grow from a minimum of 132; set one for a
-    /// narrow row or recorders that must line up. onRecordingChange gets true when a recording starts, false when it ends.
+    /// narrow row or recorders that must line up. note is a line under the control, such as what already uses the keys;
+    /// reservedWarning says how a combination macOS owns is turned down. onRecordingChange gets true when a recording starts, false when it ends.
     public init(
         keyCombination: Binding<KeyCombination?>,
         strings: HotkeyRecorderStrings,
         width: CGFloat? = nil,
+        note: LocalizedStringResource? = nil,
+        reservedWarning: HotkeyReservedWarning = .alert,
         onRecordingChange: @escaping (Bool) -> Void = { _ in
             // Nothing to suspend.
         },
@@ -95,6 +100,8 @@ public struct HotkeyRecorder<Label: View>: View {
         self._keyCombination = keyCombination
         self.strings = strings
         self.width = width
+        self.note = note
+        self.reservedWarning = reservedWarning
         self.onRecordingChange = onRecordingChange
         self.label = label()
     }
@@ -111,7 +118,13 @@ public struct HotkeyRecorder<Label: View>: View {
 
     public var body: some View {
         LabeledContent {
-            segments
+            VStack(alignment: .trailing, spacing: 0) {
+                segments
+                    // Its minimum height would otherwise stretch to a taller row's.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .thawShake(trigger: capture.refusals)
+                noteLine
+            }
         } label: {
             label
         }
@@ -126,6 +139,25 @@ public struct HotkeyRecorder<Label: View>: View {
             Text(strings.reservedMessage)
         }
         .onDisappear { capture.stop() }
+    }
+
+    private var shownNote: LocalizedStringResource? {
+        capture.isShowingReservedNote ? strings.reservedMessage : note
+    }
+
+    private var noteLine: some View {
+        VStack(spacing: 0) {
+            if let shownNote {
+                Text(shownNote)
+                    .font(ThawType.footnote)
+                    .foregroundStyle(ThawInk.supporting)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, ThawSpacing.tight)
+                    .transition(.opacity)
+            }
+        }
+        .thawAnimation(ThawMotion.settle, value: shownNote.map { String(localized: $0) })
     }
 
     @ViewBuilder
@@ -143,7 +175,7 @@ public struct HotkeyRecorder<Label: View>: View {
     }
 
     private func startCapture() {
-        capture.start(announcing: strings, onRecordingChange: onRecordingChange) { keyCombination = $0 }
+        capture.start(announcing: strings, reservedWarning: reservedWarning, onRecordingChange: onRecordingChange) { keyCombination = $0 }
     }
 
     func title(for keyCombination: KeyCombination) -> String {
@@ -158,16 +190,40 @@ public struct HotkeyRecorder<Label: View>: View {
             case .assigned, .empty: startCapture()
             }
         } label: {
-            switch phase {
-            case .listening:
-                Text(strings.typeShortcut)
-            case let .assigned(keyCombination):
-                Text(verbatim: title(for: keyCombination))
-            case .empty:
-                Text(strings.recordShortcut)
-            }
+            displayLabel
+                .thawAnimation(ThawMotion.arrive, value: capture.heldModifiers)
+                .thawAnimation(ThawMotion.arrive, value: keyCombination)
+                .thawAnimation(ThawMotion.arrive, value: capture.isListening)
         }
         .buttonStyle(SegmentButtonStyle(side: .leading, isHighlighted: capture.isListening, textSize: textSize))
+    }
+
+    @ViewBuilder
+    private var displayLabel: some View {
+        switch phase {
+        case .listening where !capture.heldModifiers.isEmpty:
+            caps(ShortcutCap.caps(for: capture.heldModifiers), pressed: true)
+                .accessibilityLabel(Text(strings.typeShortcut))
+        case .listening:
+            Text(strings.typeShortcut)
+                .transition(.opacity)
+        case let .assigned(keyCombination):
+            // A long key name in a narrow control falls back to text, which truncates.
+            ViewThatFits(in: .horizontal) {
+                caps(ShortcutCap.caps(for: keyCombination, spaceName: String(localized: strings.spaceKey)), pressed: capture.hasJustCaptured)
+                Text(verbatim: title(for: keyCombination))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: title(for: keyCombination)))
+        case .empty:
+            Text(strings.recordShortcut)
+                .transition(.opacity)
+        }
+    }
+
+    private func caps(_ caps: [ShortcutCap], pressed: Bool) -> some View {
+        ShortcutCapsRow(caps: caps, pressed: pressed ? Set(caps.map(\.id)) : [])
+            .fixedSize()
     }
 
     /// The square half, whose meaning depends on the phase: back out of a
@@ -204,6 +260,14 @@ public struct HotkeyRecorder<Label: View>: View {
     }
 }
 
+/// How a recorder turns down a combination macOS owns.
+public nonisolated enum HotkeyReservedWarning: Sendable {
+    /// An alert the person dismisses before trying again.
+    case alert
+    /// A shake and a line under the control, which keeps listening.
+    case note
+}
+
 // MARK: - KeyCapture
 
 /// Intercepts the next key press on behalf of a recorder and turns it into a key combination.
@@ -216,10 +280,27 @@ final class KeyCapture {
     /// Whether to warn that the combination just typed belongs to the system.
     var isShowingReservedWarning = false
 
+    /// Whether the line under the control says so instead. It goes with the next key press.
+    private(set) var isShowingReservedNote = false
+
+    /// The modifiers held down while recording, so the control can show them before the combination is complete.
+    private(set) var heldModifiers: Modifiers = []
+
+    /// True for a moment after a combination is taken, while its caps stay down.
+    private(set) var hasJustCaptured = false
+
+    /// Counts the key presses turned down, so each one shakes the control again.
+    private(set) var refusals = 0
+
+    /// How long the caps stay down after a combination is taken.
+    static let capturedHold: Duration = .milliseconds(700)
+
     @ObservationIgnored private let isReserved: (KeyCombination) -> Bool
     @ObservationIgnored private let beep: () -> Void
     @ObservationIgnored private let announce: (String) -> Void
     @ObservationIgnored private var monitor: Any?
+    @ObservationIgnored private var release: Task<Void, Never>?
+    @ObservationIgnored private var reservedWarning = HotkeyReservedWarning.alert
     /// The words spoken as the recording starts and as it takes a combination; nil keeps both quiet.
     @ObservationIgnored private var spoken: HotkeyRecorderStrings?
     @ObservationIgnored private var onRecordingChange: (Bool) -> Void = { _ in
@@ -243,6 +324,7 @@ final class KeyCapture {
     /// Begins intercepting key presses. VoiceOver doesn't reread the button, so strings' prompt and the combination taken are announced.
     func start(
         announcing strings: HotkeyRecorderStrings? = nil,
+        reservedWarning: HotkeyReservedWarning = .alert,
         onRecordingChange: @escaping (Bool) -> Void,
         onCapture: @escaping (KeyCombination) -> Void
     ) {
@@ -250,9 +332,13 @@ final class KeyCapture {
             return
         }
         spoken = strings
+        self.reservedWarning = reservedWarning
+        release?.cancel()
+        hasJustCaptured = false
+        heldModifiers = []
         self.onRecordingChange = onRecordingChange
         self.onCapture = onCapture
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
             guard let self else {
                 return event
             }
@@ -275,6 +361,8 @@ final class KeyCapture {
         }
         monitor = nil
         isShowingReservedWarning = false
+        isShowingReservedNote = false
+        heldModifiers = []
         isListening = false
         onRecordingChange(false)
     }
@@ -285,6 +373,10 @@ final class KeyCapture {
         guard !isShowingReservedWarning else {
             return event
         }
+        guard event.type != .flagsChanged else {
+            heldModifiers = Modifiers(nsEventFlags: event.modifierFlags)
+            return event
+        }
         consider(KeyCombination(event: event))
         return nil
     }
@@ -292,24 +384,47 @@ final class KeyCapture {
     /// Escape backs out of the recording. Everything else needs a modifier other than Shift,
     /// since a global hotkey on an unmodified key would swallow ordinary typing everywhere.
     func consider(_ keyCombination: KeyCombination) {
+        isShowingReservedNote = false
         guard !keyCombination.modifiers.isEmpty, keyCombination.modifiers != .shift else {
             if keyCombination.key == .escape {
                 stop()
             } else {
+                refusals += 1
                 beep()
             }
             return
         }
         guard !isReserved(keyCombination) else {
-            isShowingReservedWarning = true
+            refuseReserved()
             return
         }
 
+        hasJustCaptured = true
+        release = Task { [weak self] in
+            try? await Task.sleep(for: Self.capturedHold)
+            guard !Task.isCancelled else { return }
+            self?.hasJustCaptured = false
+        }
         onCapture(keyCombination)
         if let spoken {
             announce(spoken.title(for: keyCombination))
         }
         stop()
+    }
+
+    private func refuseReserved() {
+        switch reservedWarning {
+        case .alert:
+            // The alert takes the keyboard, so the modifiers' release may never arrive here.
+            heldModifiers = []
+            isShowingReservedWarning = true
+        case .note:
+            refusals += 1
+            isShowingReservedNote = true
+            if let spoken {
+                announce(String(localized: spoken.reservedMessage))
+            }
+        }
     }
 }
 
