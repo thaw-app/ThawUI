@@ -19,6 +19,10 @@ A literal such as `ThawBadge("New")` looks in the main bundle. An app whose
 catalog lives in another bundle names it on the resource:
 `LocalizedStringResource("New", bundle: .atURL(Bundle.module.bundleURL))`.
 
+## Gallery
+
+`sh Gallery/run.sh` builds and opens a small app that shows the animated controls. It never touches the real menu bar.
+
 ## Licensing
 
 GPL-3.0. See [LICENSE](LICENSE). [LICENSE-EXCEPTION](LICENSE-EXCEPTION) adds a permission to link with PlatformRuntimeKit.

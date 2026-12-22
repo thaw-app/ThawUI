@@ -32,6 +32,14 @@ struct PanelEntranceTests {
         #expect(abs(start.m11 - 0.97) < 0.001)
     }
 
+    @Test("A clicked panel grows from the click, held inside the panel's own width", arguments: [(30.0, 30.0), (-50, 0), (900, 200)])
+    func growsFromTheClick(anchor: CGFloat, fixed: CGFloat) {
+        let start = PanelEntrance.startTransform(size: CGSize(width: 200, height: 40), anchorX: anchor)
+        #expect(start.m11 < 0.97, "more growth than from the center, so the origin shows")
+        #expect(abs(fixed * start.m11 + start.m41 - fixed) < 0.001)
+        #expect(abs(40 * start.m22 + start.m42 - 46) < 0.001)
+    }
+
     @Test("Dismissing mid-entrance leaves the panel opaque with no animation left")
     func dismissResetsThePanel() {
         let panel = NSPanel(contentRect: CGRect(x: 0, y: 0, width: 50, height: 20), styleMask: .borderless, backing: .buffered, defer: true)

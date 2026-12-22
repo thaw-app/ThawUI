@@ -121,6 +121,36 @@ struct HotkeyRecorderTests {
         #expect(capture.isListening)
     }
 
+    @Test("With the note warning, a combination macOS owns shakes and shows the line, which the next key clears")
+    func reservedNote() {
+        let log = Log()
+        let capture = KeyCapture(isReserved: { $0 == Self.commandA }, beep: { log.beeps += 1 })
+        capture.start(reservedWarning: .note, onRecordingChange: { log.recording.append($0) }, onCapture: { log.captured.append($0) })
+        capture.consider(Self.commandA)
+        #expect(capture.isShowingReservedNote)
+        #expect(!capture.isShowingReservedWarning)
+        #expect(capture.refusals == 1)
+        #expect(capture.isListening)
+
+        let other = KeyCombination(key: .b, modifiers: .command)
+        capture.consider(other)
+        #expect(!capture.isShowingReservedNote)
+        #expect(log.captured == [other])
+    }
+
+    @Test("Held modifiers are followed while recording and forgotten when it ends")
+    func followsModifiers() throws {
+        let capture = capture(log: Log())
+        let event = try #require(NSEvent.keyEvent(
+            with: .flagsChanged, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0, context: nil,
+            characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 55
+        ))
+        #expect(capture.intercept(event) === event)
+        #expect(capture.heldModifiers == [.command, .shift])
+        capture.stop()
+        #expect(capture.heldModifiers.isEmpty)
+    }
+
     @Test("After the warning the next combination is recorded straight away")
     func recordsAfterWarning() {
         let log = Log()

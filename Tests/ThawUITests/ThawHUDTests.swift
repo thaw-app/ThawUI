@@ -116,6 +116,41 @@ struct ThawHUDTests {
         #expect(hudPanels().filter { !before.contains(ObjectIdentifier($0)) }.isEmpty, "dismissing twice is harmless")
     }
 
+    @Test("The panel holds what the capsule needs once it is on screen", arguments: ["Items shown", "Items hidden again", "Moved Wi-Fi to Hidden"])
+    func fitsItsText(text: String) throws {
+        let screen = try #require(NSScreen.screens.first)
+        ThawHUD.dismiss()
+        defer { ThawHUD.dismiss() }
+        ThawHUD.show(symbol: "eye", text: LocalizedStringResource(stringLiteral: text), on: screen)
+        let panel = try #require(hudPanels().first)
+        let host = try #require(panel.contentView?.subviews.first)
+        #expect(panel.frame.width >= host.fittingSize.width)
+    }
+
+    @Test("A message for the same place changes the capsule on screen, and the panel ends at the new size")
+    func changesInPlace() async throws {
+        let screen = try #require(NSScreen.screens.first)
+        ThawHUD.dismiss()
+        defer { ThawHUD.dismiss() }
+        let short: LocalizedStringResource = "Hidden items are shown"
+        let long: LocalizedStringResource = "Hidden items are hidden again now"
+
+        ThawHUD.show(symbol: "eye.slash", text: long, on: screen, displayDuration: .seconds(30))
+        let longFrame = try #require(hudPanels().first).frame
+        ThawHUD.dismiss()
+        ThawHUD.show(symbol: "eye", text: short, on: screen, displayDuration: .seconds(30))
+        let panel = try #require(hudPanels().first)
+        let host = try #require(panel.contentView?.subviews.first)
+        ThawHUD.show(symbol: "eye.slash", text: long, on: screen, displayDuration: .seconds(30))
+
+        // Reduce Motion replaces the capsule instead, at the same final size.
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            #expect(panel.contentView?.subviews.first === host)
+        }
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(panel.frame == longFrame)
+    }
+
     @Test("Text alone shows a capsule, and a line wider than the screen stays inside it")
     func symbolIsOptionalAndWidthCapped() throws {
         let screen = try #require(NSScreen.screens.first)

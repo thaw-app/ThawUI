@@ -20,6 +20,20 @@ public final class CustomTooltipPanel: NSPanel {
     /// Each show rearms the watchdog; it dismisses after 10 seconds without a refresh.
     private var hideWatchdog: Timer?
 
+    /// Until then, a tooltip asked for skips its delay.
+    private var warmUntil: TimeInterval = 0
+    /// Tells a fade that another show or dismissal overtook it.
+    private var leaveToken = 0
+    private(set) var isLeaving = false
+
+    static let warmth: TimeInterval = 0.4
+    static let leaveDuration: TimeInterval = 0.15
+    static let glideDuration: TimeInterval = 0.18
+
+    var isWarm: Bool {
+        ProcessInfo.processInfo.systemUptime < warmUntil
+    }
+
     private let label: NSTextField = {
         let field = NSTextField(labelWithString: "")
         field.font = .toolTipsFont(ofSize: NSFont.smallSystemFontSize)
@@ -105,10 +119,22 @@ public final class CustomTooltipPanel: NSPanel {
             return
         }
 
+        let target = NSRect(origin: origin, size: panelSize)
+        let glideStart = isLeaving && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            ? Self.glideStart(from: frame, to: target)
+            : nil
+        endLeaving()
+
         currentOwner = owner
-        setContentSize(panelSize)
-        setFrameOrigin(origin)
+        place(at: glideStart ?? target)
         orderFrontRegardless()
+        if glideStart != nil {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = Self.glideDuration
+                context.timingFunction = ThawMotion.softLanding
+                animator().setFrame(target, display: true)
+            }
+        }
 
         // Rearm on every show to prevent a stuck owner from pinning the tooltip indefinitely.
         hideWatchdog?.invalidate()
@@ -116,6 +142,51 @@ public final class CustomTooltipPanel: NSPanel {
             Task { @MainActor in
                 self?.forceDismiss()
             }
+        }
+    }
+
+    /// Where a tooltip starts so it slides on from the one leaving: its own size, centered on the old one.
+    /// nil when the two are too far apart to read as one tooltip moving.
+    static nonisolated func glideStart(from old: NSRect, to target: NSRect) -> NSRect? {
+        guard hypot(target.midX - old.midX, target.midY - old.midY) <= 160 else { return nil }
+        return NSRect(x: old.midX - target.width / 2, y: old.maxY - target.height, width: target.width, height: target.height)
+    }
+
+    /// Sets the frame through a zero-length animation, which also ends a glide still running.
+    private func place(at frame: NSRect) {
+        ThawMotion.withoutAnimation {
+            animator().setFrame(frame, display: true)
+        }
+    }
+
+    private func endLeaving() {
+        leaveToken &+= 1
+        guard isLeaving else { return }
+        isLeaving = false
+        ThawMotion.withoutAnimation {
+            animator().alphaValue = 1
+        }
+    }
+
+    /// Fades the tooltip out as the pointer leaves its view. Until it is gone, the next tooltip slides on from it,
+    /// and for a moment after that the next one still shows without its delay.
+    func leave(owner: AnyHashable) {
+        guard isVisible, owner == currentOwner else { return }
+        currentOwner = nil
+        warmUntil = ProcessInfo.processInfo.systemUptime + Self.warmth
+        stopWatchdog()
+        leaveToken &+= 1
+        isLeaving = true
+        let token = leaveToken
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.leaveDuration
+            animator().alphaValue = 0
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(Self.leaveDuration))
+            guard token == leaveToken else { return }
+            orderOut(nil)
+            endLeaving()
         }
     }
 
@@ -154,11 +225,14 @@ public final class CustomTooltipPanel: NSPanel {
 
     /// Dismiss only for a matching owner; nil dismisses unconditionally.
     public func dismiss(owner: AnyHashable? = nil) {
-        if let owner, let currentOwner, owner != currentOwner {
+        // One already leaving belongs to nobody, and the next tooltip needs it to slide on from.
+        if let owner, isLeaving || (currentOwner != nil && owner != currentOwner) {
             return
         }
-        currentOwner = nil
-        orderOut(nil)
+        forceDismiss()
+    }
+
+    private func stopWatchdog() {
         hideWatchdog?.invalidate()
         hideWatchdog = nil
     }
@@ -166,9 +240,10 @@ public final class CustomTooltipPanel: NSPanel {
     /// The watchdog dismisses regardless of owner after its timeout.
     private func forceDismiss() {
         currentOwner = nil
+        warmUntil = 0
         orderOut(nil)
-        hideWatchdog?.invalidate()
-        hideWatchdog = nil
+        endLeaving()
+        stopWatchdog()
     }
 }
 
@@ -204,7 +279,7 @@ public final class CustomTooltipController {
     @MainActor
     public func scheduleShow(delay: TimeInterval) {
         cancel()
-        if delay <= 0 {
+        if delay <= 0 || CustomTooltipPanel.shared.isWarm {
             showNow()
         } else {
             timer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
@@ -220,6 +295,15 @@ public final class CustomTooltipController {
         timer?.invalidate()
         timer = nil
         CustomTooltipPanel.shared.dismiss(owner: id)
+    }
+
+    /// For the pointer moving off the view: like cancel, but the tooltip fades, and the next one follows on from it.
+    /// Use cancel for a click or a closing panel, where the tooltip has to go at once.
+    @MainActor
+    public func pointerLeft() {
+        timer?.invalidate()
+        timer = nil
+        CustomTooltipPanel.shared.leave(owner: id)
     }
 
     /// Leaves help the view's owner set, and gives none when the text only repeats the view's label.

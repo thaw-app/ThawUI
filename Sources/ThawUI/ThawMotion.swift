@@ -23,6 +23,12 @@ public enum ThawMotion {
     public static let settle: Animation = .smooth(duration: 0.3)
     /// A segmented choice's selection sliding to the clicked segment, with a slight bounce.
     public static let selection: Animation = .spring(response: 0.3, dampingFraction: 0.78)
+    /// A small piece coming in, such as a key cap. No bounce, so a row of them doesn't jitter.
+    public static let arrive: Animation = .smooth(duration: 0.16)
+    /// A small piece leaving, quicker than it came so the next thing isn't kept waiting.
+    public static let leave: Animation = .easeIn(duration: 0.08)
+    /// A key cap going down, faster than any other feedback, like a real key.
+    public static let keyPress: Animation = .easeOut(duration: 0.05)
     /// Decoration easing in once, such as the search field's beam.
     public static let reveal: Animation = .easeOut(duration: 0.6)
     /// What a fade becomes under Reduce Motion: short, with nothing moving.
@@ -32,6 +38,15 @@ public enum ThawMotion {
     /// to show within its first frames, or a slide that retargets mid-drag and would restart slow on an ease-in-out.
     public static var softLanding: CAMediaTimingFunction {
         CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1)
+    }
+
+    /// Applies animator() changes at once, which also ends an animation still running on them.
+    @MainActor
+    static func withoutAnimation(_ changes: () -> Void) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            changes()
+        }
     }
 
     /// What a change does under Reduce Motion.
