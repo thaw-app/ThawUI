@@ -40,6 +40,15 @@ public enum ThawMotion {
         CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1)
     }
 
+    /// Applies animator() changes at once, which also ends an animation still running on them.
+    @MainActor
+    static func withoutAnimation(_ changes: () -> Void) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            changes()
+        }
+    }
+
     /// What a change does under Reduce Motion.
     public enum Reduced: Sendable {
         /// No animation; right for anything that moves or scales.

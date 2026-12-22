@@ -154,8 +154,7 @@ public final class CustomTooltipPanel: NSPanel {
 
     /// Sets the frame through a zero-length animation, which also ends a glide still running.
     private func place(at frame: NSRect) {
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0
+        ThawMotion.withoutAnimation {
             animator().setFrame(frame, display: true)
         }
     }
@@ -164,8 +163,7 @@ public final class CustomTooltipPanel: NSPanel {
         leaveToken &+= 1
         guard isLeaving else { return }
         isLeaving = false
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0
+        ThawMotion.withoutAnimation {
             animator().alphaValue = 1
         }
     }

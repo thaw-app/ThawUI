@@ -77,8 +77,7 @@ public enum ThawHUD {
         Self.panel = panel
         showCount += 1
         // A fade still running from the previous capsule ends now, at full opacity.
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0
+        ThawMotion.withoutAnimation {
             panel.animator().alphaValue = 1
         }
 
