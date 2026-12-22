@@ -224,17 +224,22 @@ public struct KeyCapView: View {
     private let text: String?
     private let systemImage: String?
     private let font: Font?
+    private let isPressed: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(text: String, font: Font? = nil) {
+    /// isPressed draws the cap held down, for one that follows the real key.
+    public init(text: String, font: Font? = nil, isPressed: Bool = false) {
         self.text = text
         systemImage = nil
         self.font = font
+        self.isPressed = isPressed
     }
 
-    public init(systemImage: String) {
+    public init(systemImage: String, isPressed: Bool = false) {
         text = nil
         self.systemImage = systemImage
         font = nil
+        self.isPressed = isPressed
     }
 
     public var body: some View {
@@ -254,9 +259,12 @@ public struct KeyCapView: View {
                     .padding(.vertical, ThawSpacing.tight)
             }
         }
-        .foregroundStyle(.secondary)
-        .background(keyShape.fill(.quaternary))
+        .foregroundStyle(isPressed ? .primary : .secondary)
+        .background(keyShape.fill(isPressed ? .tertiary : .quaternary))
         .overlay(keyShape.strokeBorder(.separator, lineWidth: 0.5))
+        .scaleEffect(isPressed && !reduceMotion ? 0.92 : 1)
+        .offset(y: isPressed && !reduceMotion ? 1 : 0)
+        .thawAnimation(isPressed ? ThawMotion.keyPress : ThawMotion.interactive, value: isPressed, reduced: .fade)
     }
 
     private var keyShape: RoundedRectangle {

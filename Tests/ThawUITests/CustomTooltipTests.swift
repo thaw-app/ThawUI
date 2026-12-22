@@ -78,6 +78,56 @@ struct CustomTooltipTests {
         #expect(!CustomTooltipPanel.shared.isVisible)
     }
 
+    @Test("After the pointer leaves one view, the next tooltip shows without its delay, and a cancelled one doesn't count")
+    func staysWarm() throws {
+        let screen = try #require(NSScreen.screens.first)
+        let window = NSWindow(contentRect: CGRect(x: screen.frame.midX, y: screen.frame.midY, width: 40, height: 20), styleMask: .borderless, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let view = try #require(window.contentView)
+        let first = CustomTooltipController(text: "First", view: view)
+        let second = CustomTooltipController(text: "Second", view: view)
+        let panel = CustomTooltipPanel.shared
+        defer { panel.dismiss() }
+
+        first.scheduleShow(delay: 0)
+        first.pointerLeft()
+        #expect(panel.isLeaving)
+        second.scheduleShow(delay: 60)
+        #expect(panel.currentOwner != nil, "shown at once")
+        #expect(!panel.isLeaving)
+        #expect(panel.isVisible)
+
+        second.cancel()
+        #expect(!panel.isVisible)
+        first.scheduleShow(delay: 60)
+        #expect(!panel.isVisible, "a click cools it down")
+        first.cancel()
+    }
+
+    @Test("A tooltip nobody follows is gone once it has faded, and is opaque for the next show")
+    func fadesAway() async throws {
+        let screen = try #require(NSScreen.screens.first)
+        let panel = CustomTooltipPanel.shared
+        defer { panel.dismiss() }
+        panel.show(text: "Name", near: CGPoint(x: screen.frame.midX, y: screen.frame.midY), in: screen, owner: "a")
+        panel.leave(owner: "b")
+        #expect(!panel.isLeaving, "only its owner can leave it")
+        panel.leave(owner: "a")
+        while panel.isLeaving {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(!panel.isVisible)
+        #expect(panel.alphaValue == 1)
+    }
+
+    @Test("A tooltip slides on from a near one, centered on it, and not from a far one")
+    func glideStart() {
+        let old = NSRect(x: 100, y: 100, width: 40, height: 20)
+        let near = NSRect(x: 130, y: 100, width: 60, height: 20)
+        #expect(CustomTooltipPanel.glideStart(from: old, to: near) == NSRect(x: 90, y: 100, width: 60, height: 20))
+        #expect(CustomTooltipPanel.glideStart(from: old, to: near.offsetBy(dx: 400, dy: 0)) == nil)
+    }
+
     @Test("The tooltip's text is the view's VoiceOver help, and follows it")
     func textIsAccessibilityHelp() {
         let view = NSView()
