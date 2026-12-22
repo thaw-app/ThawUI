@@ -10,6 +10,7 @@ import SwiftUI
 
 /// A capsule under the menu bar confirming actions that otherwise succeed invisibly. Its single reused panel
 /// never takes key from the app in front, appears at once, fades out briefly and never stacks under a held hotkey.
+/// A message that lands where another still shows changes that capsule in place.
 @MainActor
 public enum ThawHUD {
     /// How tall the menu bar is on a screen. An app that can read it more exactly sets this.
@@ -37,6 +38,18 @@ public enum ThawHUD {
     /// Clear space between the capsule and its panel's edges. Liquid Glass draws the capsule's rim just outside its
     /// shape, and SwiftUI can snap the capsule flush against an edge, where the panel would cut the rim off.
     static let rimMargin: CGFloat = 2
+
+    /// What the capsule on screen says and where it sits, so a message for the same place changes it.
+    private struct Shown {
+        let model: ThawHUDModel
+        let screenFrame: CGRect
+        let placement: ThawHUDPlacement
+    }
+
+    private static var shown: Shown?
+
+    /// How long a changing capsule may take, after which the panel shrinks to it.
+    private static let changeDuration: Duration = .milliseconds(450)
 
     /// Counts shows, so a fade that ends after a newer show leaves that one up.
     private static var showCount = 0
@@ -69,48 +82,67 @@ public enum ThawHUD {
             panel.animator().alphaValue = 1
         }
 
-        let host = NSHostingView(rootView: ThawHUDCard(symbol: symbol, text: text, tint: tint).padding(rimMargin))
-        // Only this function sizes the panel. A hosting view that is the panel's content view also resizes the
-        // panel after each layout pass, and for some text widths the two never agree: AppKit gives up the
-        // constraint pass and raises an uncaught exception. So the view is measured, then hosted inside a plain
-        // view that fills the panel, where it sizes nothing.
-        // At the screen's scale: a view outside a window rounds to whole points, which can come out a point short of what
-        // the capsule needs on screen and truncate its text.
-        let measured = ThawHUDCard(symbol: symbol, text: text, tint: tint).padding(rimMargin)
-            .environment(\.displayScale, screen.backingScaleFactor)
+        let message = ThawHUDMessage(symbol: symbol, text: text, tint: tint)
+        // Measured at the screen's scale: a view outside a window
+        // rounds to whole points, which can come out a point short of what the capsule needs on screen and truncate its text.
+        let measured = message.card.padding(rimMargin).environment(\.displayScale, screen.backingScaleFactor)
         let fitted = NSHostingView(rootView: measured).fittingSize
-        let container = NSView(frame: CGRect(origin: .zero, size: fitted))
-        host.frame = container.bounds
-        host.autoresizingMask = [.width, .height]
-        container.addSubview(host)
-        panel.contentView = container
         // Placed by the capsule's size, with the margin outside it. Whole points, so the panel and its content agree on one size.
         let capsule = CGSize(width: fitted.width - 2 * rimMargin, height: fitted.height - 2 * rimMargin)
         let frame = placement.frame(fitting: capsule, screenFrame: screen.frame, menuBarHeight: menuBarHeight(screen))
             .insetBy(dx: -rimMargin, dy: -rimMargin)
             .integral
-        panel.setFrame(frame, display: true)
-        // A confirmation often arrives while another app is in front.
-        panel.orderFrontRegardless()
         announce(String(localized: text))
-
         dismissal = Task {
             try? await Task.sleep(for: displayDuration)
             guard !Task.isCancelled else { return }
             fadeOut()
         }
+
+        let isSamePlace = panel.isVisible && shown?.placement == placement && shown?.screenFrame == screen.frame
+        if let shown, isSamePlace, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            change(shown.model, to: message, in: panel, landing: frame)
+            return
+        }
+        // Only this function sizes the panel. A hosting view that is the panel's content view also resizes the
+        // panel after each layout pass, and for some text widths the two never agree: AppKit gives up the
+        // constraint pass and raises an uncaught exception. So the view is measured, then hosted inside a plain
+        // view that fills the panel, where it sizes nothing.
+        let model = ThawHUDModel(message, placement: placement)
+        let host = NSHostingView(rootView: ThawHUDHost(model: model).padding(rimMargin))
+        shown = Shown(model: model, screenFrame: screen.frame, placement: placement)
+        let container = NSView(frame: CGRect(origin: .zero, size: fitted))
+        host.frame = container.bounds
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        panel.contentView = container
+        panel.setFrame(frame, display: true)
+        // A confirmation often arrives while another app is in front.
+        panel.orderFrontRegardless()
+    }
+
+    /// Changes the capsule on screen. The panel holds both widths while it does, then takes the new one.
+    private static func change(_ model: ThawHUDModel, to message: ThawHUDMessage, in panel: NSPanel, landing frame: CGRect) {
+        let current = showCount
+        panel.setFrame(panel.frame.union(frame), display: true)
+        withThawAnimation(ThawMotion.settle) { model.message = message }
+        Task {
+            try? await Task.sleep(for: changeDuration)
+            guard current == showCount, panel === Self.panel else { return }
+            panel.setFrame(frame, display: true)
+        }
     }
 
     private static func fadeOut() {
         guard let panel else { return }
-        let shown = showCount
+        let current = showCount
         NSAnimationContext.runAnimationGroup { context in
             context.duration = fadeDuration
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 0
         } completionHandler: {
             MainActor.assumeIsolated {
-                guard shown == showCount else { return }
+                guard current == showCount else { return }
                 dismiss()
             }
         }
@@ -121,6 +153,7 @@ public enum ThawHUD {
         panel?.orderOut(nil)
         panel?.alphaValue = 1
         panel = nil
+        shown = nil
     }
 
     private static func makePanel() -> NSPanel {
@@ -146,6 +179,50 @@ public enum ThawHUD {
     }
 }
 
+struct ThawHUDMessage {
+    let symbol: String?
+    let text: LocalizedStringResource
+    let tint: Color?
+
+    @MainActor
+    var card: ThawHUDCard {
+        ThawHUDCard(symbol: symbol, text: text, tint: tint)
+    }
+}
+
+@MainActor
+@Observable
+final class ThawHUDModel {
+    var message: ThawHUDMessage
+    @ObservationIgnored let placement: ThawHUDPlacement
+
+    init(_ message: ThawHUDMessage, placement: ThawHUDPlacement) {
+        self.message = message
+        self.placement = placement
+    }
+}
+
+/// The capsule in its panel. While it changes the panel is wider than it, so it keeps to its placement's side.
+private struct ThawHUDHost: View {
+    let model: ThawHUDModel
+
+    var body: some View {
+        model.message.card
+            .frame(minWidth: ThawHUDPlacement.minimumSize.width)
+            .frame(maxWidth: .infinity, alignment: alignment)
+    }
+
+    private var alignment: Alignment {
+        // The panel is placed by the screen's edges, which don't swap in right-to-left.
+        let isMirrored = NSApp?.userInterfaceLayoutDirection == .rightToLeft
+        return switch model.placement {
+        case .leading: isMirrored ? .trailing : .leading
+        case .center: .center
+        case .trailing: isMirrored ? .leading : .trailing
+        }
+    }
+}
+
 /// An optional symbol beside text, on panel glass so it doesn't read as an OS alert.
 struct ThawHUDCard: View {
     let symbol: String?
@@ -156,6 +233,7 @@ struct ThawHUDCard: View {
         HStack(spacing: ThawSpacing.base) {
             if let symbol {
                 Image(systemName: symbol)
+                    .contentTransition(.symbolEffect(.replace))
                     .font(ThawType.symbol.weight(.semibold))
                     .foregroundStyle(tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
             }
@@ -164,6 +242,7 @@ struct ThawHUDCard: View {
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .contentTransition(.interpolate)
         }
         .padding(.horizontal, ThawSpacing.gutter)
         .padding(.vertical, 9)
